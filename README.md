@@ -12,19 +12,14 @@
 
 1. 인스타그램 계정을 프로페셔널 계정으로 바꾸고 Buffer에 연결합니다.
 2. Buffer의 **Settings > API**에서 키를 만듭니다. 권한에 `assets:write`와 게시물 읽기·쓰기, 성과 읽기를 포함합니다.
-3. 채널 ID를 찾습니다. `.env.example`을 `.env`로 복사해 `BUFFER_API_KEY`를 넣고 실행합니다.
-
-   ```bash
-   pnpm install
-   node --env-file=.env --import tsx src/channels.ts
-   ```
+3. Buffer에 연결한 인스타그램 채널이 여러 개면, 게시할 계정의 아이디(@이름)를 확인합니다. 하나뿐이면 자동으로 찾습니다.
 
 4. GitHub 저장소의 **Settings > Secrets and variables > Actions > Secrets**에 등록합니다. 키를 코드나 채팅에 붙여 넣지 마세요.
 
    | 이름 | 값 |
    |---|---|
    | `BUFFER_API_KEY` | 2번에서 만든 키 |
-   | `BUFFER_CHANNEL_ID` | 3번에서 찾은 인스타그램 채널 ID |
+   | `BUFFER_CHANNEL_ID` | 선택. 인스타그램 채널이 여러 개일 때만 3번의 아이디(또는 `pnpm channels`로 찾은 채널 ID) |
 
 5. **Actions > Daily post > Run workflow**를 `draft`로 실행합니다. Buffer의 임시 저장함에서 카드와 본문을 확인합니다.
 6. 문제가 없으면 같은 화면의 **Variables** 탭에 `POST_MODE`를 `publish`로 추가합니다. 이때부터 매일 자동으로 게시됩니다.

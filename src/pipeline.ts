@@ -9,7 +9,7 @@ import { renderHtml } from "./template.js";
 
 export interface Deps {
   buffer: BufferClient;
-  channelId: string;
+  channelId: string | undefined;
   mode: PostRecord["mode"];
   queue: QueueEntry[];
   render: (pages: string[]) => Promise<Buffer[]>;

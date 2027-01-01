@@ -68,11 +68,18 @@ export class BufferClient {
     return lists.flat();
   }
 
-  async instagramChannel(channelId: string): Promise<Channel> {
-    const channel = (await this.channels()).find((candidate) => candidate.id === channelId);
-    if (!channel) throw new Error("BUFFER_CHANNEL_ID에 맞는 채널이 없음. pnpm channels로 확인하세요.");
-    if (channel.service.toLowerCase() !== "instagram") throw new Error(`인스타그램 채널이 아님: ${channel.service}`);
-    return channel;
+  /** 인스타그램 채널이 하나면 그것을 쓰고, 여러 개일 때만 아이디(@이름)나 채널 ID로 고릅니다. 실행 로그가 공개되므로 오류에 ID나 이름을 넣지 않습니다. */
+  async instagramChannel(wanted?: string): Promise<Channel> {
+    const channels = await this.channels();
+    const instagram = channels.filter((candidate) => candidate.service.toLowerCase() === "instagram");
+    const [only] = instagram;
+    if (!only) throw new Error(`Buffer에 연결된 인스타그램 채널이 없음 (다른 채널 ${channels.length}개). Buffer에서 먼저 연결하세요.`);
+    if (instagram.length === 1) return only;
+    const key = wanted?.trim().replace(/^@/, "").toLowerCase();
+    const matches = instagram.filter(({ id, name }) => key && [id, name.replace(/^@/, "")].some((value) => value.toLowerCase() === key));
+    const [chosen] = matches.length === 1 ? matches : [];
+    if (!chosen) throw new Error(`인스타그램 채널이 ${instagram.length}개라 골라야 함. BUFFER_CHANNEL_ID에 게시할 인스타그램 아이디를 넣으세요.`);
+    return chosen;
   }
 
   /** 기록 저장 전에 실행이 끊겼더라도, 같은 시각에 두 번 예약하지 않도록 Buffer에서 직접 확인합니다. */
