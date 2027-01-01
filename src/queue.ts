@@ -11,9 +11,15 @@ export function pendingCards(queue: QueueEntry[], posts: PostRecord[]): QueueEnt
   return queue.filter(({ card }) => !used.has(card.hook));
 }
 
-/** 형식 2개와 소재 3개를 각각 돌려서 6번마다 모든 조합이 한 번씩 나옵니다. */
+/**
+ * 형식은 매일, 소재는 형식이 한 바퀴 돈 뒤에 바꿔서 4번마다 모든 조합이 한 번씩 나옵니다.
+ * 둘 다 2개라서 함께 매일 바꾸면 한 형식에 한 소재만 붙어, 어느 쪽 덕에 반응이 좋은지 구분할 수 없습니다.
+ */
 export function planAt(index: number): { kind: Kind; topic: Topic } {
-  return { kind: KINDS[index % KINDS.length] ?? "punch", topic: TOPICS[index % TOPICS.length] ?? "자기계발" };
+  return {
+    kind: KINDS[index % KINDS.length] ?? "punch",
+    topic: TOPICS[Math.floor(index / KINDS.length) % TOPICS.length] ?? "자기계발",
+  };
 }
 
 /** 재고를 목표치까지 채우려면 어떤 형식과 소재를 어떤 순서로 써야 하는지 알려 줍니다. */
