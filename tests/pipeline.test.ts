@@ -20,20 +20,25 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("52주 눈금", () => {
   it.each([
-    ["2027-01-01", 1], ["2027-01-07", 1], ["2027-01-08", 2], ["2027-07-01", 26],
-    ["2027-12-30", 52], ["2027-12-31", 52], ["2028-12-31", 52], ["2028-01-01", 1],
-  ])("%s은 %i주째", (date, week) => {
+    ["2027-01-01", 1, 52], ["2027-01-07", 1, 52], ["2027-01-08", 2, 51], ["2027-07-01", 26, 27],
+    ["2027-12-30", 52, 1], ["2027-12-31", 52, 1], ["2028-12-31", 52, 1], ["2028-01-01", 1, 52],
+  ])("%s은 %i주째, 이번 주를 포함해 %i주 남음", (date, week, remaining) => {
     const progress = yearProgress(new Date(`${date}T20:00:00+09:00`));
-    expect(progress.week).toBe(week);
-    expect(progress.week + progress.remaining).toBe(52);
+    expect(progress).toMatchObject({ week, remaining });
   });
   it("UTC로는 전날이어도 한국 날짜로 센다", () => {
-    expect(yearProgress(new Date("2026-12-31T16:00:00Z"))).toEqual({ year: 2027, week: 1, remaining: 51 });
+    expect(yearProgress(new Date("2026-12-31T16:00:00Z"))).toEqual({ year: 2027, week: 1, remaining: 52 });
   });
   it("모든 카드에 52칸을 그리고 지난 주만큼 채운다", () => {
-    for (const html of renderHtml(PUNCH, { year: 2027, week: 26, remaining: 26 })) {
+    for (const html of renderHtml(PUNCH, { year: 2027, week: 26, remaining: 27 })) {
       expect(html.match(/<i class="on">/g)).toHaveLength(26);
       expect(html.match(/<i[ >]/g)).toHaveLength(52);
+    }
+  });
+  it("아래에 다음 해까지 남은 주와 올해 몇 주째인지 쓴다", () => {
+    for (const html of renderHtml(PUNCH, { year: 2027, week: 1, remaining: 52 })) {
+      expect(html).toContain("2028년까지<b>52<small>주 남음</small></b>");
+      expect(html).toContain("<span>2027년의 1주</span>");
     }
   });
 });

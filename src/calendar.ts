@@ -1,6 +1,6 @@
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const WEEKS = 52;
+export const WEEKS = 52;
 
 /** GitHub 서버는 UTC로 돌기 때문에, 한국 날짜는 항상 이 함수로 구합니다. */
 export const kstDate = (at: Date): string =>
@@ -16,6 +16,7 @@ export function nextPublishAt(now: Date, hour: number): Date {
 export interface YearProgress {
   year: number;
   week: number;
+  /** 이번 주를 포함해 다음 해 1월 1일까지 남은 주. 1주째는 52, 52주째는 1입니다. */
   remaining: number;
 }
 
@@ -25,5 +26,5 @@ export function yearProgress(publishAt: Date): YearProgress {
   const year = Number(date.slice(0, 4));
   const dayIndex = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.UTC(year, 0, 1)) / DAY_MS);
   const week = Math.min(WEEKS, Math.floor(dayIndex / 7) + 1);
-  return { year, week, remaining: WEEKS - week };
+  return { year, week, remaining: WEEKS - week + 1 };
 }
