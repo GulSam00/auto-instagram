@@ -13,11 +13,11 @@ export function pendingCards(queue: QueueEntry[], posts: PostRecord[]): QueueEnt
 
 /**
  * 형식은 매일, 소재는 형식이 한 바퀴 돈 뒤에 바꿔서 4번마다 모든 조합이 한 번씩 나옵니다.
- * 둘 다 2개라서 함께 매일 바꾸면 한 형식에 한 소재만 붙어, 어느 쪽 덕에 반응이 좋은지 구분할 수 없습니다.
+ * 한 형식에 한 소재만 붙으면 어느 쪽 덕에 반응이 좋은지 구분할 수 없기 때문입니다.
  */
 export function planAt(index: number): { kind: Kind; topic: Topic } {
   return {
-    kind: KINDS[index % KINDS.length] ?? "punch",
+    kind: KINDS[index % KINDS.length] ?? "quote",
     topic: TOPICS[Math.floor(index / KINDS.length) % TOPICS.length] ?? "자기계발",
   };
 }
@@ -43,7 +43,8 @@ export function bestHooks(history: PostRecord[]): string[] {
 export function checkQueue(queue: QueueEntry[], posts: PostRecord[]): string[] {
   const earlier = livePosts(posts).map(({ hook }) => ({ hook }));
   const problems: string[] = [];
-  for (const { card } of pendingCards(queue, posts)) {
+  for (const { topic, card } of pendingCards(queue, posts)) {
+    if (card.kind === "quote" && card.quote.topic !== topic) problems.push(`"${card.hook}" 명언의 소재는 ${card.quote.topic}인데 카드는 ${topic}`);
     problems.push(...checkCard(card, earlier).map((problem) => `"${card.hook}" ${problem}`));
     earlier.push({ hook: card.hook });
   }

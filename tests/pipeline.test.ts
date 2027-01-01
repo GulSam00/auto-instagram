@@ -2,15 +2,27 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BufferClient } from "../src/buffer.js";
 import { kstDate, nextPublishAt, yearProgress } from "../src/calendar.js";
 import { checkCard, similarity } from "../src/check.js";
-import { publishNext, refreshMetrics } from "../src/pipeline.js";
+import { postText, publishNext, refreshMetrics } from "../src/pipeline.js";
 import { bestHooks, checkQueue, missingSlots, pendingCards, planAt } from "../src/queue.js";
+import { attachQuotes, unusedQuotes } from "../src/quotes.js";
 import { CardOverflowError } from "../src/render.js";
 import { SAMPLES } from "../src/samples.js";
-import type { Card, PostRecord, QueueEntry } from "../src/schema.js";
+import type { Card, PostRecord, QueueEntry, Quote, StoredEntry } from "../src/schema.js";
 import { renderHtml } from "../src/template.js";
 
 const PUNCH = SAMPLES[0] as Extract<Card, { kind: "punch" }>;
 const QUEUE: QueueEntry[] = SAMPLES.map((card) => ({ topic: "자기계발", card }));
+const QUOTE: Quote = {
+  id: "emerson", topic: "인간관계", text: "친구를 얻는 유일한 길은, 친구가 되어 주는 것이다.", original: "The only way to have a friend is to be one.",
+  person: "에머슨", about: "미국 사상가", source: "「우정」", url: "https://example.com/friendship",
+};
+const STORED: StoredEntry = {
+  topic: "인간관계",
+  card: {
+    kind: "quote", quote_id: "emerson", reflection: "먼저 연락한 게 언제였나?", action: "안부 묻기", action_detail: "한 명에게 안부를 보내 보세요.",
+    caption: "오늘은 보내는 쪽이 되어 보세요.", hashtags: ["친구", "52주"],
+  },
+};
 const NOW = new Date("2027-01-04T23:47:00Z"); // 한국 시간 1월 5일 08:47
 const record = (over: Partial<PostRecord> = {}): PostRecord => ({
   publish_date: "2027-01-04", due_at: "2027-01-04T11:00:00.000Z", mode: "publish", kind: "punch", topic: "자기계발",
@@ -65,10 +77,35 @@ describe("자동 검사", () => {
     expect(similarity("바쁜 게 아니라 무서운 거다.", "바쁜 것이 아니라 무서운 거다")).toBeGreaterThanOrEqual(0.5);
     expect(checkCard(PUNCH, [record({ hook: "바쁜 게 아니라, 무서운 거다" })])[0]).toContain("비슷함");
   });
-  it("본문과 점검표 항목도 검사한다", () => {
+  it("본문과 강조할 부분도 검사한다", () => {
     expect(checkCard({ ...PUNCH, caption: "통계로 증명된 방법" }, [])).not.toEqual([]);
-    const list = SAMPLES[1] as Extract<Card, { kind: "checklist" }>;
-    expect(checkCard({ ...list, items: list.items.slice(1) }, [])).toContain("items: 5개가 아님");
+    expect(checkCard({ ...PUNCH, emphasis: "없는 말" }, [])[0]).toContain("emphasis");
+    expect(renderHtml(PUNCH, { year: 2027, week: 1, remaining: 52 })[0]).toContain("<mark>무서운 거다</mark>");
+  });
+});
+
+describe("명언 카드", () => {
+  const [entry] = attachQuotes([STORED], [QUOTE]);
+  it("첫 장에 목록의 문장과 인물·출처를 넣고, 본문에 원문을 밝힌다", () => {
+    expect(entry?.card.hook).toBe(QUOTE.text);
+    const [cover] = renderHtml(entry!.card, { year: 2027, week: 1, remaining: 52 });
+    for (const text of [QUOTE.text, QUOTE.person, QUOTE.source]) expect(cover?.replaceAll("\u00a0", " ")).toContain(text);
+    expect(postText(entry!.card)).toContain(`원문: ${QUOTE.original}`);
+    expect(checkQueue([entry!], [])).toEqual([]);
+  });
+  it("목록에 없는 명언, 겹치는 id, 소재가 다른 명언은 막는다", () => {
+    expect(() => attachQuotes([STORED], [])).toThrow("없는 명언");
+    expect(() => attachQuotes([], [QUOTE, QUOTE])).toThrow("같은 id");
+    expect(checkQueue([{ ...entry!, topic: "자기계발" }], [])[0]).toContain("소재");
+  });
+  it("재고에 있거나 이미 게시한 명언은 다시 권하지 않는다", () => {
+    expect(unusedQuotes([QUOTE], [], [])).toEqual([QUOTE]);
+    expect(unusedQuotes([QUOTE], [entry!], [])).toEqual([]);
+    expect(unusedQuotes([QUOTE], [], [record({ hook: QUOTE.text })])).toEqual([]);
+  });
+  it("#52주는 모든 카드에서 첫 번째로 한 번만 나온다", () => {
+    expect(postText(PUNCH).split("\n").at(-1)).toBe("#52주 #자기계발 #미루기");
+    expect(postText(entry!.card).split("\n").at(-1)).toBe("#52주 #친구");
   });
 });
 
@@ -163,7 +200,7 @@ describe("Buffer 예약", () => {
     const bad: QueueEntry = { topic: "인간관계", card: { ...PUNCH, hook: "연구에 따르면 늦었다" } };
     const d = { ...deps(), queue: [bad, ...QUEUE] };
     d.render.mockRejectedValueOnce(new CardOverflowError());
-    expect(await publishNext([], d, NOW)).toMatchObject({ hook: SAMPLES[1]?.hook, kind: "checklist" });
+    expect(await publishNext([], d, NOW)).toMatchObject({ hook: SAMPLES[1]?.hook });
   });
   it("재고가 비거나 브라우저가 고장 나면 게시하지 않고 알린다", async () => {
     const calls = fakeBuffer();

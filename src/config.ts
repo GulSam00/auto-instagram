@@ -1,6 +1,8 @@
 export const CONFIG = {
   /** 카드 오른쪽 아래에 표시할 이름 */
   channelName: "52 Weeks",
+  /** 모든 게시물의 첫 번째 해시태그. 카드마다 쓰는 태그(최대 3개) 앞에 붙습니다. */
+  fixedHashtag: "52주",
   /** 한국 시간 기준 게시 시각 */
   publishHour: 20,
   /** 매주 채워 둘 카드 수. 2주분이라 주간 작성이 한 번 빠져도 게시가 이어집니다. */
@@ -14,5 +16,5 @@ export const CONFIG = {
   discloseAi: false,
 } as const;
 
-export const KINDS = ["punch", "checklist"] as const;
+export const KINDS = ["quote", "punch"] as const;
 export const TOPICS = ["자기계발", "인간관계"] as const;

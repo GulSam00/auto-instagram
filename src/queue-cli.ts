@@ -1,8 +1,9 @@
 import { bestHooks, checkQueue, livePosts, missingSlots, pendingCards } from "./queue.js";
-import { POSTS, QUEUE, readPosts, readQueue } from "./store.js";
+import { unusedQuotes } from "./quotes.js";
+import { POSTS, QUEUE, QUOTES, readPosts, readQueue, readQuotes } from "./store.js";
 
 /** 키 없이 실행합니다. plan: 이번에 쓸 카드 목록 / check: 재고 전체 검사 */
-const [posts, queue] = await Promise.all([readPosts(POSTS), readQueue(QUEUE)]);
+const [posts, queue, quotes] = await Promise.all([readPosts(POSTS), readQueue(QUEUE), readQuotes(QUOTES)]);
 const command = process.argv[2];
 
 if (command === "plan") {
@@ -10,6 +11,7 @@ if (command === "plan") {
   console.log(JSON.stringify({
     pending: pendingCards(queue, posts).length,
     write: missingSlots(queue, posts),
+    quotes: unusedQuotes(quotes, queue, live).map(({ id, topic, person, text }) => ({ id, topic, person, text })),
     avoid: [...new Set([...live, ...queue.map(({ card }) => card)].map(({ hook }) => hook))],
     best: bestHooks(live),
   }, null, 2));
