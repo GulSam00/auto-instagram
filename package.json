@@ -10,11 +10,12 @@
     "preview": "tsx src/preview.ts",
     "daily": "tsx src/daily.ts",
     "channels": "tsx src/channels.ts",
+    "queue:plan": "tsx src/queue-cli.ts plan",
+    "queue:check": "tsx src/queue-cli.ts check",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
     "playwright-core": "^1.66.1",
     "zod": "^4.6.7"
   },

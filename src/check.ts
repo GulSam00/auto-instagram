@@ -1,4 +1,4 @@
-import type { Card, PostRecord } from "./schema.js";
+import type { Card } from "./schema.js";
 
 const RULES: ReadonlyArray<{ reason: string; pattern: RegExp }> = [
   { reason: "연구·전문가를 근거로 내세움", pattern: /연구|논문|통계|과학적|심리학자|전문가|뇌과학|하버드|실험 결과/ },
@@ -36,8 +36,8 @@ export function cardTexts(card: Card): Array<[field: string, text: string]> {
     : [...shared, ["question", card.question], ...card.items.map((item): [string, string] => ["items", item])];
 }
 
-/** 문제가 없으면 빈 배열. 있으면 다시 쓸 때 Claude에게 그대로 알려 줄 이유 목록입니다. */
-export function checkCard(card: Card, history: PostRecord[]): string[] {
+/** 문제가 없으면 빈 배열. 있으면 고쳐 써야 할 이유 목록입니다. */
+export function checkCard(card: Card, history: ReadonlyArray<{ hook: string }>): string[] {
   const problems: string[] = [];
   for (const [field, text] of cardTexts(card)) {
     if (!text.trim()) problems.push(`${field}: 비어 있음`);

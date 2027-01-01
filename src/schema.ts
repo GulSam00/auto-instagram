@@ -6,7 +6,7 @@ const common = {
   hashtags: z.array(z.string()).describe("# 없이 1~3개"),
 };
 
-export const PunchSchema = z.object({
+const PunchSchema = z.object({
   hook: z.string().describe("첫 장. 30자 이내의 단정적인 한 문장"),
   reason: z.string().describe("둘째 장. 찌른 이유를 40자 이내로"),
   action: z.string().describe("셋째 장 제목. 오늘 할 행동, 16자 이내"),
@@ -14,7 +14,7 @@ export const PunchSchema = z.object({
   ...common,
 });
 
-export const ChecklistSchema = z.object({
+const ChecklistSchema = z.object({
   hook: z.string().describe("첫 장 제목. 30자 이내. 항목 수 5를 포함"),
   question: z.string().describe("둘째 장 제목. 스스로 세어 보게 하는 질문, 16자 이내"),
   items: z.array(z.string()).describe("정확히 5개. 각각 14자 이내"),
@@ -22,11 +22,17 @@ export const ChecklistSchema = z.object({
   ...common,
 });
 
-export type Punch = z.infer<typeof PunchSchema>;
-export type Checklist = z.infer<typeof ChecklistSchema>;
 export type Kind = (typeof KINDS)[number];
 export type Topic = (typeof TOPICS)[number];
-export type Card = ({ kind: "punch" } & Punch) | ({ kind: "checklist" } & Checklist);
+
+export const CardSchema = z.discriminatedUnion("kind", [
+  PunchSchema.extend({ kind: z.literal("punch") }).strict(),
+  ChecklistSchema.extend({ kind: z.literal("checklist") }).strict(),
+]);
+export type Card = z.infer<typeof CardSchema>;
+
+export const QueueEntrySchema = z.object({ topic: z.enum(TOPICS), card: CardSchema }).strict();
+export type QueueEntry = z.infer<typeof QueueEntrySchema>;
 
 export const PostRecordSchema = z.object({
   publish_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

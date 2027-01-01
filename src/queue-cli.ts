@@ -1,0 +1,24 @@
+import { bestHooks, checkQueue, livePosts, missingSlots, pendingCards } from "./queue.js";
+import { POSTS, QUEUE, readPosts, readQueue } from "./store.js";
+
+/** 키 없이 실행합니다. plan: 이번에 쓸 카드 목록 / check: 재고 전체 검사 */
+const [posts, queue] = await Promise.all([readPosts(POSTS), readQueue(QUEUE)]);
+const command = process.argv[2];
+
+if (command === "plan") {
+  const live = livePosts(posts);
+  console.log(JSON.stringify({
+    pending: pendingCards(queue, posts).length,
+    write: missingSlots(queue, posts),
+    avoid: [...new Set([...live, ...queue.map(({ card }) => card)].map(({ hook }) => hook))],
+    best: bestHooks(live),
+  }, null, 2));
+} else if (command === "check") {
+  const problems = checkQueue(queue, posts);
+  for (const problem of problems) console.error(problem);
+  console.log(`남은 카드 ${pendingCards(queue, posts).length}개, 문제 ${problems.length}개`);
+  if (problems.length > 0) process.exitCode = 1;
+} else {
+  console.error("plan 또는 check를 붙여 실행하세요.");
+  process.exitCode = 1;
+}
