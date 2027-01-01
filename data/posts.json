@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "publish_date": "2027-01-01",
+    "due_at": "2027-01-01T11:00:00.000Z",
+    "mode": "draft",
+    "kind": "punch",
+    "topic": "자기계발",
+    "hook": "쉬는 게 아니라 숨는 거다.",
+    "buffer_post_id": "6b377aad392b2fb2d39f3248",
+    "metrics": null,
+    "metrics_updated_at": null
+  }
+]
