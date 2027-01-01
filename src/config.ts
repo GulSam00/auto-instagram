@@ -15,4 +15,4 @@ export const CONFIG = {
 } as const;
 
 export const KINDS = ["punch", "checklist"] as const;
-export const TOPICS = ["자기계발", "심리", "연애"] as const;
+export const TOPICS = ["자기계발", "인간관계"] as const;

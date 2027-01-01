@@ -48,8 +48,8 @@ describe("게시 시각", () => {
     expect(nextPublishAt(NOW, 20).toISOString()).toBe("2027-01-05T11:00:00.000Z");
     expect(kstDate(nextPublishAt(new Date("2027-01-05T10:45:00Z"), 20))).toBe("2027-01-06");
   });
-  it("6번마다 모든 형식·소재 조합이 나온다", () => {
-    expect(new Set(Array.from({ length: 6 }, (_, i) => JSON.stringify(planAt(i)))).size).toBe(6);
+  it("4번마다 모든 형식·소재 조합이 나온다", () => {
+    expect(new Set(Array.from({ length: 4 }, (_, i) => JSON.stringify(planAt(i)))).size).toBe(4);
   });
 });
 
@@ -84,7 +84,7 @@ describe("카드 재고", () => {
   });
   it("재고 안에서 겹치는 문장도 잡는다", () => {
     expect(checkQueue(QUEUE, [])).toEqual([]);
-    const twin = { topic: "심리" as const, card: { ...PUNCH, hook: "바쁜 게 아니라, 무서운 거다" } };
+    const twin = { topic: "인간관계" as const, card: { ...PUNCH, hook: "바쁜 게 아니라, 무서운 거다" } };
     expect(checkQueue([...QUEUE, twin], [])[0]).toContain("비슷함");
   });
   it("성과 표본이 6개보다 적으면 참고하지 않는다", () => {
@@ -160,7 +160,7 @@ describe("Buffer 예약", () => {
   it("검사에 걸리거나 글자가 넘치는 카드는 건너뛴다", async () => {
     fakeBuffer();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const bad: QueueEntry = { topic: "심리", card: { ...PUNCH, hook: "연구에 따르면 늦었다" } };
+    const bad: QueueEntry = { topic: "인간관계", card: { ...PUNCH, hook: "연구에 따르면 늦었다" } };
     const d = { ...deps(), queue: [bad, ...QUEUE] };
     d.render.mockRejectedValueOnce(new CardOverflowError());
     expect(await publishNext([], d, NOW)).toMatchObject({ hook: SAMPLES[1]?.hook, kind: "checklist" });
