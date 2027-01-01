@@ -32,7 +32,8 @@ const ReviewSchema = z.object({ approved: z.boolean(), reason: z.string() });
 async function ask<T>(client: Anthropic, system: string, content: string, schema: z.ZodType<T>): Promise<T> {
   const response = await client.messages.parse({
     model: CONFIG.model,
-    max_tokens: 4_000,
+    // 이 모델은 생각(thinking)에 쓴 토큰도 한도에 포함합니다. 작게 잡으면 답을 쓰기 전에 끊겨 그날 게시가 실패합니다.
+    max_tokens: 16_000,
     system,
     messages: [{ role: "user", content }],
     output_config: { format: zodOutputFormat(schema) },
