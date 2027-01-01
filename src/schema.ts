@@ -1,7 +1,38 @@
 import { z } from "zod";
 import { KINDS, TOPICS } from "./config.js";
 
+const tone = z.enum(["yellow", "dark"]).describe("바탕색. 앞 장과 번갈아 쓰면 넘기는 느낌이 살아남");
+
+/** 첫 장 다음에 오는 장. 이야기에 맞는 모양을 골라 2~3장을 자유로운 순서로 잇습니다. */
+export const SlideSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("text"), tone, text: z.string().describe("큰 글씨 한마디. 40자 이내") }).strict(),
+  z.object({
+    type: z.literal("chat"), tone,
+    messages: z.array(z.object({ from: z.enum(["me", "other"]), text: z.string() }).strict()).min(2).max(4).describe("말풍선. 각각 18자 이내"),
+  }).strict(),
+  z.object({
+    type: z.literal("compare"), tone,
+    sides: z.tuple([
+      z.object({ label: z.string(), text: z.string() }).strict(),
+      z.object({ label: z.string(), text: z.string() }).strict(),
+    ]).describe("두 상황. label 12자, text 18자 이내"),
+  }).strict(),
+  z.object({
+    type: z.literal("list"), tone,
+    title: z.string().describe("16자 이내"),
+    items: z.array(z.string()).min(2).max(4).describe("각각 14자 이내"),
+    struck: z.boolean().optional().describe("지운 말처럼 줄을 그을 때만 true"),
+  }).strict(),
+  z.object({
+    type: z.literal("todo"), tone,
+    action: z.string().describe("오늘 할 일. 18자 이내"),
+    detail: z.string().optional().describe("필요할 때만. 45자 이내"),
+  }).strict(),
+]);
+export type Slide = z.infer<typeof SlideSchema>;
+
 const common = {
+  slides: z.array(SlideSchema).min(2).max(3),
   caption: z.string().describe("인스타그램 본문. 2~4문장. 해시태그는 넣지 않음"),
   hashtags: z.array(z.string()).describe("# 없이 1~3개"),
 };
@@ -9,18 +40,12 @@ const common = {
 const PunchSchema = z.object({
   hook: z.string().describe("첫 장. 30자 이내의 단정적인 한 문장"),
   emphasis: z.string().describe("hook에서 형광펜으로 칠할 부분. hook에 있는 글자 그대로, 10자 이내"),
-  reason: z.string().describe("둘째 장. 찔리는 장면을 40자 이내로"),
-  action: z.string().describe("셋째 장 제목. 오늘 할 행동, 16자 이내"),
-  action_detail: z.string().describe("셋째 장 설명. 50자 이내"),
   ...common,
 });
 
 /** 명언은 카드에 직접 쓰지 않고 목록의 id로만 가리킵니다. 지어낸 명언이 끼어들 길을 막기 위해서입니다. */
 const QuoteRefSchema = z.object({
   quote_id: z.string().describe("data/quotes.json에 있는 id"),
-  reflection: z.string().describe("둘째 장. 명언을 지금 내 하루로 가져오는 질문이나 장면, 40자 이내"),
-  action: z.string().describe("셋째 장 제목. 오늘 할 행동, 16자 이내"),
-  action_detail: z.string().describe("셋째 장 설명. 50자 이내"),
   ...common,
 });
 

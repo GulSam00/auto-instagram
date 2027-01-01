@@ -1,4 +1,5 @@
-import type { Card } from "./schema.js";
+import type { Card, Slide } from "./schema.js";
+import { slideTexts } from "./slides.js";
 
 const RULES: ReadonlyArray<{ reason: string; pattern: RegExp }> = [
   { reason: "연구·전문가를 근거로 내세움", pattern: /연구|논문|통계|과학적|심리학자|전문가|뇌과학|하버드|실험 결과/ },
@@ -11,9 +12,8 @@ const RULES: ReadonlyArray<{ reason: string; pattern: RegExp }> = [
   { reason: "상대를 조종하는 내용", pattern: /조종하|길들이|질투(심)?(를)? 유발|집착하게 만/ },
 ];
 
-const LIMITS: Record<string, number> = {
-  hook: 36, reason: 48, reflection: 48, action: 20, action_detail: 60, caption: 600,
-};
+/** 장마다 글자가 작아지지 않는 길이. 실제로 넘치는지는 그릴 때 한 번 더 확인합니다. */
+const SLIDE_LIMITS: Record<Slide["type"], number> = { text: 48, chat: 22, compare: 22, list: 20, todo: 50 };
 
 const normalize = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
@@ -29,25 +29,30 @@ export function similarity(a: string, b: string): number {
   return total === 0 ? 1 : shared / total;
 }
 
-export function cardTexts(card: Card): Array<[field: string, text: string]> {
+interface Field {
+  name: string;
+  text: string;
+  limit: number;
+}
+
+function fields(card: Card): Field[] {
   return [
-    ["hook", card.hook],
-    card.kind === "quote" ? ["reflection", card.reflection] : ["reason", card.reason],
-    ["action", card.action],
-    ["action_detail", card.action_detail],
-    ["caption", card.caption],
+    // 명언은 마음대로 줄일 수 없으므로 첫 장을 더 길게 허용합니다.
+    { name: "hook", text: card.hook, limit: card.kind === "quote" ? 50 : 36 },
+    ...card.slides.flatMap((slide, index) =>
+      slideTexts(slide).map((text) => ({ name: `${index + 2}장`, text, limit: SLIDE_LIMITS[slide.type] })),
+    ),
+    { name: "caption", text: card.caption, limit: 600 },
   ];
 }
 
 /** 문제가 없으면 빈 배열. 있으면 고쳐 써야 할 이유 목록입니다. */
 export function checkCard(card: Card, history: ReadonlyArray<{ hook: string }>): string[] {
   const problems: string[] = [];
-  for (const [field, text] of cardTexts(card)) {
-    if (!text.trim()) problems.push(`${field}: 비어 있음`);
-    // 명언은 마음대로 줄일 수 없으므로 첫 장을 더 길게 허용합니다.
-    const limit = field === "hook" && card.kind === "quote" ? 50 : (LIMITS[field] ?? 60);
-    if ([...text].length > limit) problems.push(`${field}: ${limit}자를 넘음`);
-    for (const rule of RULES) if (rule.pattern.test(text)) problems.push(`${field}: ${rule.reason}`);
+  for (const { name, text, limit } of fields(card)) {
+    if (!text.trim()) problems.push(`${name}: 비어 있음`);
+    if ([...text].length > limit) problems.push(`${name}: ${limit}자를 넘음`);
+    for (const rule of RULES) if (rule.pattern.test(text)) problems.push(`${name}: ${rule.reason}`);
   }
   if (card.kind === "punch") {
     if (!card.emphasis.trim() || !card.hook.includes(card.emphasis)) problems.push("emphasis: hook에 있는 글자 그대로여야 함");

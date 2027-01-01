@@ -1,5 +1,6 @@
 import { checkCard } from "./check.js";
 import { CONFIG, KINDS, TOPICS } from "./config.js";
+import { layoutOf } from "./slides.js";
 import type { Kind, PostRecord, QueueEntry, Topic } from "./schema.js";
 
 /** 임시 저장은 시험용이므로, 실제로 게시한 기록만 카드를 쓴 것으로 봅니다. */
@@ -43,9 +44,13 @@ export function bestHooks(history: PostRecord[]): string[] {
 export function checkQueue(queue: QueueEntry[], posts: PostRecord[]): string[] {
   const earlier = livePosts(posts).map(({ hook }) => ({ hook }));
   const problems: string[] = [];
+  const layouts: string[] = [];
   for (const { topic, card } of pendingCards(queue, posts)) {
     if (card.kind === "quote" && card.quote.topic !== topic) problems.push(`"${card.hook}" 명언의 소재는 ${card.quote.topic}인데 카드는 ${topic}`);
     problems.push(...checkCard(card, earlier).map((problem) => `"${card.hook}" ${problem}`));
+    // 구성까지 반복되면 찍어 낸 글처럼 보이므로, 가까운 두 카드와는 다르게 짭니다.
+    if (layouts.slice(-2).includes(layoutOf(card))) problems.push(`"${card.hook}" 바로 앞 두 카드와 장 구성이 같음: ${layoutOf(card)}`);
+    layouts.push(layoutOf(card));
     earlier.push({ hook: card.hook });
   }
   return problems;

@@ -1,10 +1,11 @@
-import { cardTexts, checkCard } from "./check.js";
+import { checkCard } from "./check.js";
 import type { BufferClient } from "./buffer.js";
 import { kstDate, nextPublishAt, yearProgress } from "./calendar.js";
 import { CONFIG } from "./config.js";
 import { livePosts, pendingCards } from "./queue.js";
 import { CardOverflowError } from "./render.js";
 import type { Card, PostRecord, QueueEntry } from "./schema.js";
+import { slideTexts } from "./slides.js";
 import { renderHtml } from "./template.js";
 
 export interface Deps {
@@ -73,12 +74,12 @@ export async function publishNext(posts: PostRecord[], deps: Deps, now: Date): P
 
   const { topic, card, images } = await pickCard(posts, deps, dueAt);
 
-  const spoken = cardTexts(card).filter(([field]) => field !== "caption").map(([, text]) => text).join(" ");
   const cover = card.kind === "quote" ? `${card.hook} ${card.quote.person}, ${card.quote.source}` : card.hook;
+  const altTexts = [cover, ...card.slides.map((slide) => slideTexts(slide).join(" "))];
   const assets: Array<{ id: string; altText: string }> = [];
   for (const [index, image] of images.entries()) {
     const id = await deps.buffer.uploadJpeg(channel, `${publishDate}-${index + 1}.jpg`, image);
-    assets.push({ id, altText: index === 0 ? cover : spoken });
+    assets.push({ id, altText: altTexts[index] ?? cover });
   }
   const id = await deps.buffer.createPost({ channel, text: postText(card), assets, dueAt, draft: deps.mode === "draft" });
 

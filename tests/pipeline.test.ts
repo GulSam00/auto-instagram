@@ -7,7 +7,7 @@ import { bestHooks, checkQueue, missingSlots, pendingCards, planAt } from "../sr
 import { attachQuotes, unusedQuotes } from "../src/quotes.js";
 import { CardOverflowError } from "../src/render.js";
 import { SAMPLES } from "../src/samples.js";
-import type { Card, PostRecord, QueueEntry, Quote, StoredEntry } from "../src/schema.js";
+import { StoredEntrySchema, type Card, type PostRecord, type QueueEntry, type Quote, type Slide, type StoredEntry } from "../src/schema.js";
 import { renderHtml } from "../src/template.js";
 
 const PUNCH = SAMPLES[0] as Extract<Card, { kind: "punch" }>;
@@ -19,7 +19,11 @@ const QUOTE: Quote = {
 const STORED: StoredEntry = {
   topic: "인간관계",
   card: {
-    kind: "quote", quote_id: "emerson", reflection: "먼저 연락한 게 언제였나?", action: "안부 묻기", action_detail: "한 명에게 안부를 보내 보세요.",
+    kind: "quote", quote_id: "emerson", 
+    slides: [
+      { type: "list", tone: "dark", title: "쓰다가 지운 메시지", items: ["잘 지내?", "그냥"], struck: true },
+      { type: "compare", tone: "yellow", sides: [{ label: "보낸 말", text: "없음" }, { label: "지운 말", text: "세 개" }] },
+    ],
     caption: "오늘은 보내는 쪽이 되어 보세요.", hashtags: ["친구", "52주"],
   },
 };
@@ -81,6 +85,30 @@ describe("자동 검사", () => {
     expect(checkCard({ ...PUNCH, caption: "통계로 증명된 방법" }, [])).not.toEqual([]);
     expect(checkCard({ ...PUNCH, emphasis: "없는 말" }, [])[0]).toContain("emphasis");
     expect(renderHtml(PUNCH, { year: 2027, week: 1, remaining: 52 })[0]).toContain("<mark>무서운 거다</mark>");
+  });
+});
+
+describe("장 구성", () => {
+  const draw = (card: Card) => renderHtml(card, { year: 2027, week: 1, remaining: 52 });
+  it("첫 장 뒤에 고른 장을 순서대로 그린다", () => {
+    for (const card of SAMPLES) expect(draw(card)).toHaveLength(card.slides.length + 1);
+    expect(draw(SAMPLES[1]!)[1]).toContain('<div class="me">그럼요!</div>');
+  });
+  it("모든 장의 글을 검사한다", () => {
+    const bad = (slide: Slide) => checkCard({ ...PUNCH, slides: [slide, ...PUNCH.slides] }, [])[0];
+    expect(bad({ type: "list", tone: "dark", title: "목록", items: ["통계로 증명됨", "둘"] })).toContain("2장");
+    expect(bad({ type: "chat", tone: "dark", messages: [{ from: "me", text: "가".repeat(23) }, { from: "other", text: "응" }] })).toContain("22자");
+  });
+  it("3~4장이 아니면 받지 않는다", () => {
+    const entry = { topic: "자기계발", card: PUNCH };
+    expect(StoredEntrySchema.safeParse(entry).success).toBe(true);
+    for (const slides of [PUNCH.slides.slice(1), [...PUNCH.slides, ...PUNCH.slides]]) {
+      expect(StoredEntrySchema.safeParse({ ...entry, card: { ...PUNCH, slides } }).success).toBe(false);
+    }
+  });
+  it("가까운 카드와 구성이 같으면 막는다", () => {
+    const twin: QueueEntry = { topic: "자기계발", card: { ...PUNCH, hook: "전혀 다른 이야기다", emphasis: "이야기" } };
+    expect(checkQueue([...QUEUE, twin], [])[0]).toContain("장 구성이 같음");
   });
 });
 
