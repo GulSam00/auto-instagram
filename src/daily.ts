@@ -1,15 +1,13 @@
 import { appendFile } from "node:fs/promises";
 import { z } from "zod";
 import { BufferClient } from "./buffer.js";
-import { generateCard } from "./generate.js";
+import { CONFIG } from "./config.js";
 import { publishNext, refreshMetrics } from "./pipeline.js";
+import { pendingCards } from "./queue.js";
 import { renderJpegs } from "./render.js";
-import { readPosts, writePosts } from "./store.js";
-
-const POSTS = "data/posts.json";
+import { POSTS, QUEUE, readPosts, readQueue, writePosts } from "./store.js";
 
 const EnvSchema = z.object({
-  ANTHROPIC_API_KEY: z.string().min(1, "ANTHROPIC_API_KEY가 없음"),
   BUFFER_API_KEY: z.string().min(1, "BUFFER_API_KEY가 없음"),
   BUFFER_CHANNEL_ID: z.string().min(1, "BUFFER_CHANNEL_ID가 없음"),
   POST_MODE: z.enum(["draft", "publish"]).default("draft"),
@@ -25,21 +23,25 @@ async function main(): Promise<void> {
   const posts = await refreshMetrics(await readPosts(POSTS), buffer, now);
   await writePosts(POSTS, posts);
 
+  const queue = await readQueue(QUEUE);
   const record = await publishNext(
     posts,
-    { buffer, channelId: env.data.BUFFER_CHANNEL_ID, mode: env.data.POST_MODE, generate: generateCard, render: renderJpegs },
+    { buffer, channelId: env.data.BUFFER_CHANNEL_ID, mode: env.data.POST_MODE, queue, render: renderJpegs },
     now,
   );
   if (!record) {
     console.log("이미 예약된 게시물이 있어 새로 만들지 않음");
     return;
   }
-  await writePosts(POSTS, [...posts, record]);
+  const updated = [...posts, record];
+  await writePosts(POSTS, updated);
+  const left = pendingCards(queue, updated).length;
   const label = record.mode === "draft" ? "임시 저장" : "예약";
-  console.log(`${label}: ${record.publish_date} "${record.hook}"`);
+  console.log(`${label}: ${record.publish_date} "${record.hook}", 남은 카드 ${left}개`);
   if (env.data.GITHUB_OUTPUT) {
     const hook = record.hook.replace(/\s+/g, " ");
-    await appendFile(env.data.GITHUB_OUTPUT, `date=${record.publish_date}\nlabel=${label}\nhook=${hook}\n`);
+    const stock = `남은 카드 ${left}개${left < CONFIG.queueLow ? " (부족: 주간 작성이 빠졌는지 확인하세요)" : ""}`;
+    await appendFile(env.data.GITHUB_OUTPUT, `date=${record.publish_date}\nlabel=${label}\nhook=${hook}\nstock=${stock}\n`);
   }
 }
 

@@ -41,7 +41,6 @@ jobs:
         id: post
         run: pnpm daily
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           BUFFER_CHANNEL_ID: ${{ secrets.BUFFER_CHANNEL_ID }}
           POST_MODE: ${{ inputs.mode || vars.POST_MODE }}
@@ -60,7 +59,8 @@ jobs:
           DATE: ${{ steps.post.outputs.date }}
           LABEL: ${{ steps.post.outputs.label }}
           HOOK: ${{ steps.post.outputs.hook }}
+          STOCK: ${{ steps.post.outputs.stock }}
         run: |
-          body=$(printf '**%s %s**\n\n`%s`\n\n취소하거나 고치려면 https://publish.buffer.com 에서 저녁 8시 전에 처리하세요.' "$DATE" "$LABEL" "$HOOK")
+          body=$(printf '**%s %s**\n\n`%s`\n\n취소하거나 고치려면 https://publish.buffer.com 에서 저녁 8시 전에 처리하세요.\n\n%s' "$DATE" "$LABEL" "$HOOK" "$STOCK")
           number=$(gh issue list --state open --limit 100 --json number,title --jq '[.[] | select(.title == "게시 알림")][0].number // empty')
           if [ -n "$number" ]; then gh issue comment "$number" --body "$body"; else gh issue create --title "게시 알림" --body "$body"; fi

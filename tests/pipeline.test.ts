@@ -1,15 +1,16 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BufferClient } from "../src/buffer.js";
 import { kstDate, nextPublishAt, yearProgress } from "../src/calendar.js";
 import { checkCard, similarity } from "../src/check.js";
-import { bestHooks, generateCard } from "../src/generate.js";
-import { nextPlan, publishNext, refreshMetrics } from "../src/pipeline.js";
+import { publishNext, refreshMetrics } from "../src/pipeline.js";
+import { bestHooks, checkQueue, missingSlots, pendingCards, planAt } from "../src/queue.js";
+import { CardOverflowError } from "../src/render.js";
 import { SAMPLES } from "../src/samples.js";
-import type { Card, PostRecord } from "../src/schema.js";
+import type { Card, PostRecord, QueueEntry } from "../src/schema.js";
 import { renderHtml } from "../src/template.js";
 
 const PUNCH = SAMPLES[0] as Extract<Card, { kind: "punch" }>;
+const QUEUE: QueueEntry[] = SAMPLES.map((card) => ({ topic: "자기계발", card }));
 const NOW = new Date("2027-01-04T23:47:00Z"); // 한국 시간 1월 5일 08:47
 const record = (over: Partial<PostRecord> = {}): PostRecord => ({
   publish_date: "2027-01-04", due_at: "2027-01-04T11:00:00.000Z", mode: "publish", kind: "punch", topic: "자기계발",
@@ -43,7 +44,7 @@ describe("게시 시각", () => {
     expect(kstDate(nextPublishAt(new Date("2027-01-05T10:45:00Z"), 20))).toBe("2027-01-06");
   });
   it("6번마다 모든 형식·소재 조합이 나온다", () => {
-    expect(new Set(Array.from({ length: 6 }, (_, i) => JSON.stringify(nextPlan(i)))).size).toBe(6);
+    expect(new Set(Array.from({ length: 6 }, (_, i) => JSON.stringify(planAt(i)))).size).toBe(6);
   });
 });
 
@@ -66,33 +67,20 @@ describe("자동 검사", () => {
   });
 });
 
-describe("문장 생성", () => {
-  const claude = (...replies: unknown[]) => {
-    const prompts: string[] = [];
-    const client = new Anthropic({
-      apiKey: "test", maxRetries: 0,
-      fetch: async (_url, init) => {
-        prompts.push(String(init?.body));
-        return Response.json({
-          id: "m", type: "message", role: "assistant", model: "test", stop_reason: "end_turn", stop_sequence: null,
-          content: [{ type: "text", text: JSON.stringify(replies.shift()) }], usage: { input_tokens: 1, output_tokens: 1 },
-        });
-      },
-    });
-    return { client, prompts };
-  };
-  const { kind: _kind, ...draft } = PUNCH;
-
-  it("규칙에 걸리면 이유를 알려 주고 다시 쓴다", async () => {
-    const { client, prompts } = claude({ ...draft, hook: "연구에 따르면 늦었다" }, draft, { approved: true, reason: "" });
-    expect((await generateCard("punch", "자기계발", [], client)).hook).toBe(PUNCH.hook);
-    expect(prompts).toHaveLength(3);
-    expect(prompts[1]).toContain("연구·전문가를 근거로 내세움");
+describe("카드 재고", () => {
+  it("실제로 게시한 카드만 쓴 것으로 보고, 시험용 임시 저장은 세지 않는다", () => {
+    expect(pendingCards(QUEUE, [record({ hook: PUNCH.hook, mode: "draft" })])).toHaveLength(2);
+    expect(pendingCards(QUEUE, [record({ hook: PUNCH.hook })])).toEqual([QUEUE[1]]);
   });
-  it("검수자가 계속 막으면 게시하지 않는다", async () => {
-    const no = { approved: false, reason: "어색함" };
-    const { client } = claude(draft, no, draft, no, draft, no);
-    await expect(generateCard("punch", "자기계발", [], client)).rejects.toThrow("게시하지 않음");
+  it("부족한 만큼만, 이어질 차례대로 쓰게 한다", () => {
+    const slots = missingSlots(QUEUE, [record()]);
+    expect(slots).toHaveLength(12);
+    expect(slots[0]).toEqual(planAt(3));
+  });
+  it("재고 안에서 겹치는 문장도 잡는다", () => {
+    expect(checkQueue(QUEUE, [])).toEqual([]);
+    const twin = { topic: "심리" as const, card: { ...PUNCH, hook: "바쁜 게 아니라, 무서운 거다" } };
+    expect(checkQueue([...QUEUE, twin], [])[0]).toContain("비슷함");
   });
   it("성과 표본이 6개보다 적으면 참고하지 않는다", () => {
     const many = Array.from({ length: 6 }, (_, i) => record({ hook: `문장 ${i}`, metrics: { views: 100, saves: i, shares: 0 } }));
@@ -118,7 +106,7 @@ describe("Buffer 예약", () => {
   }
   const deps = (mode: PostRecord["mode"] = "publish") => ({
     buffer: new BufferClient("SECRET", 0), channelId: "ig", mode,
-    generate: vi.fn(async () => PUNCH), render: vi.fn(async (pages: string[]) => pages.map(() => Buffer.from("jpg"))),
+    queue: QUEUE, render: vi.fn(async (pages: string[]) => pages.map(() => Buffer.from("jpg"))),
   });
   const created = (calls: ReturnType<typeof fakeBuffer>) => calls.filter((c) => c.body.includes("mutation CreatePost"));
 
@@ -144,12 +132,28 @@ describe("Buffer 예약", () => {
     const d = deps();
     expect(await publishNext([record({ publish_date: "2027-01-05" })], d, NOW)).toBeNull();
     expect(await publishNext([], d, NOW)).toBeNull();
-    expect(d.generate).not.toHaveBeenCalled();
+    expect(d.render).not.toHaveBeenCalled();
     expect(created(calls)).toHaveLength(0);
   });
   it("Buffer에서 채널을 멈추면 만들지 않는다", async () => {
     fakeBuffer({ paused: true });
     await expect(publishNext([], deps(), NOW)).rejects.toThrow("일시 정지");
+  });
+  it("검사에 걸리거나 글자가 넘치는 카드는 건너뛴다", async () => {
+    fakeBuffer();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const bad: QueueEntry = { topic: "심리", card: { ...PUNCH, hook: "연구에 따르면 늦었다" } };
+    const d = { ...deps(), queue: [bad, ...QUEUE] };
+    d.render.mockRejectedValueOnce(new CardOverflowError());
+    expect(await publishNext([], d, NOW)).toMatchObject({ hook: SAMPLES[1]?.hook, kind: "checklist" });
+  });
+  it("재고가 비거나 브라우저가 고장 나면 게시하지 않고 알린다", async () => {
+    const calls = fakeBuffer();
+    await expect(publishNext([], { ...deps(), queue: [] }, NOW)).rejects.toThrow("쓸 수 있는 카드가 없어");
+    const broken = deps();
+    broken.render.mockRejectedValue(new Error("브라우저 없음"));
+    await expect(publishNext([], broken, NOW)).rejects.toThrow("브라우저 없음");
+    expect(created(calls)).toHaveLength(0);
   });
   it("생성 실패는 재시도하지 않고 이유를 알린다", async () => {
     const calls = fakeBuffer({ createError: "한도 초과" });

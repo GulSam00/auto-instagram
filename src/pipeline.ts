@@ -1,21 +1,35 @@
-import { cardTexts } from "./check.js";
+import { cardTexts, checkCard } from "./check.js";
 import type { BufferClient } from "./buffer.js";
 import { kstDate, nextPublishAt, yearProgress } from "./calendar.js";
-import { CONFIG, KINDS, TOPICS } from "./config.js";
-import type { Card, Kind, PostRecord, Topic } from "./schema.js";
+import { CONFIG } from "./config.js";
+import { livePosts, pendingCards } from "./queue.js";
+import { CardOverflowError } from "./render.js";
+import type { PostRecord, QueueEntry } from "./schema.js";
 import { renderHtml } from "./template.js";
 
 export interface Deps {
   buffer: BufferClient;
   channelId: string;
   mode: PostRecord["mode"];
-  generate: (kind: Kind, topic: Topic, history: PostRecord[]) => Promise<Card>;
+  queue: QueueEntry[];
   render: (pages: string[]) => Promise<Buffer[]>;
 }
 
-/** 형식 2개와 소재 3개를 각각 돌려서 6번마다 모든 조합이 한 번씩 나옵니다. */
-export function nextPlan(count: number): { kind: Kind; topic: Topic } {
-  return { kind: KINDS[count % KINDS.length] ?? "punch", topic: TOPICS[count % TOPICS.length] ?? "자기계발" };
+/** 재고 순서대로 살펴 검사를 통과하고 카드에 들어가는 첫 번째를 고릅니다. 한 장이 잘못돼도 그날 게시가 멈추지 않게 합니다. */
+async function pickCard(posts: PostRecord[], deps: Deps, dueAt: Date): Promise<QueueEntry & { images: Buffer[] }> {
+  for (const entry of pendingCards(deps.queue, posts)) {
+    const problems = checkCard(entry.card, livePosts(posts));
+    if (problems.length === 0) {
+      try {
+        return { ...entry, images: await deps.render(renderHtml(entry.card, yearProgress(dueAt))) };
+      } catch (error) {
+        if (!(error instanceof CardOverflowError)) throw error;
+        problems.push(error.message);
+      }
+    }
+    console.warn(`건너뜀 "${entry.card.hook}": ${problems.join(" / ")}`);
+  }
+  throw new Error("쓸 수 있는 카드가 없어 게시하지 않음. data/queue.json을 채우세요.");
 }
 
 /** 성과 수집이 실패해도 게시는 계속합니다. Buffer의 갱신이 30일 뒤 멈추므로 그때까지만 조회합니다. */
@@ -44,16 +58,13 @@ export async function publishNext(posts: PostRecord[], deps: Deps, now: Date): P
   const dueAt = nextPublishAt(now, CONFIG.publishHour);
   const publishDate = kstDate(dueAt);
   // 임시 저장은 시험용이므로, 같은 날의 실제 게시를 막지 않습니다.
-  const live = posts.filter((post) => post.mode === "publish");
-  if (live.some((post) => post.publish_date === publishDate)) return null;
+  if (livePosts(posts).some((post) => post.publish_date === publishDate)) return null;
 
   const channel = await deps.buffer.instagramChannel(deps.channelId);
   if (channel.isQueuePaused) throw new Error("Buffer에서 이 채널이 일시 정지됨. 비상 정지로 보고 게시하지 않음");
   if (await deps.buffer.hasPostAt(channel, dueAt)) return null;
 
-  const { kind, topic } = nextPlan(deps.mode === "publish" ? live.length : posts.length);
-  const card = await deps.generate(kind, topic, posts);
-  const images = await deps.render(renderHtml(card, yearProgress(dueAt)));
+  const { topic, card, images } = await pickCard(posts, deps, dueAt);
 
   const spoken = cardTexts(card).filter(([field]) => field !== "caption").map(([, text]) => text).join(" ");
   const assets: Array<{ id: string; altText: string }> = [];
@@ -68,7 +79,7 @@ export async function publishNext(posts: PostRecord[], deps: Deps, now: Date): P
     publish_date: publishDate,
     due_at: dueAt.toISOString(),
     mode: deps.mode,
-    kind,
+    kind: card.kind,
     topic,
     hook: card.hook,
     buffer_post_id: id,
