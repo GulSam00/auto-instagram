@@ -97,7 +97,7 @@ describe("Buffer 예약", () => {
       calls.push({ url, body, headers: new Headers(init.headers) });
       if (url.startsWith("https://uploads.")) return Response.json({ id: `asset-${calls.length}`, status: "ready" }, { status: 201 });
       if (body.includes("organizations")) return Response.json({ data: { account: { organizations: [{ id: "org" }] } } });
-      if (body.includes("query Channels")) return Response.json({ data: { channels: channels.map(([id, service]) => ({ id, name: "c", service, isQueuePaused: paused })) } });
+      if (body.includes("query Channels")) return Response.json({ data: { channels: channels.map(([id, service, name = "c"]) => ({ id, name, service, isQueuePaused: paused })) } });
       if (body.includes("query Posts")) return Response.json({ data: { posts: { edges: scheduled.map((dueAt) => ({ node: { dueAt } })) } } });
       if (body.includes("query Post(")) return Response.json({ errors: [{ message: "NOT_FOUND" }] });
       return Response.json({ data: { createPost: createError ? { message: createError } : { post: { id: "new" } } } });
@@ -135,14 +135,16 @@ describe("Buffer 예약", () => {
     expect(d.render).not.toHaveBeenCalled();
     expect(created(calls)).toHaveLength(0);
   });
-  it("인스타그램 채널이 하나면 ID 없이 쓰고, 여러 개면 ID로 고른다", async () => {
+  it("인스타그램 채널이 하나면 ID 없이 쓰고, 여러 개면 아이디나 ID로 고른다", async () => {
     const pick = (channels: string[][], id?: string) => {
       fakeBuffer({ channels });
       return new BufferClient("SECRET", 0).instagramChannel(id);
     };
-    const two = [["a", "instagram"], ["b", "instagram"], ["t", "threads"]];
+    const two = [["a", "instagram", "My_Life"], ["b", "instagram", "week52"], ["t", "threads"]];
     expect((await pick([["t", "threads"], ["a", "instagram"]], "잘못된 값")).id).toBe("a");
     expect((await pick(two, " b\n")).id).toBe("b");
+    expect((await pick(two, "@my_life")).id).toBe("a");
+    await expect(pick(two, "my")).rejects.toThrow("2개");
     await expect(pick(two)).rejects.toThrow("2개");
     await expect(pick([["t", "threads"]])).rejects.toThrow("연결된 인스타그램 채널이 없음");
   });
