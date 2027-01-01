@@ -1,0 +1,66 @@
+name: Daily post
+
+on:
+  schedule:
+    # UTC 23:47 = 한국 시간 오전 8:47. 저녁 8시 게시 전까지 확인하고 취소할 시간을 둡니다.
+    - cron: "47 23 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "draft는 임시 저장, publish는 실제 예약"
+        type: choice
+        options: [draft, publish]
+        default: draft
+
+concurrency:
+  group: daily-post
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  post:
+    # 저장소 변수 POST_MODE를 넣기 전에는 매일 실행이 돌지 않습니다. 변수를 지우면 다시 멈춥니다.
+    if: github.event_name == 'workflow_dispatch' || vars.POST_MODE == 'draft' || vars.POST_MODE == 'publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - name: Install Korean fonts
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends fonts-noto-cjk fonts-noto-cjk-extra
+      - name: Create and schedule a card
+        id: post
+        run: pnpm daily
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_CHANNEL_ID: ${{ secrets.BUFFER_CHANNEL_ID }}
+          POST_MODE: ${{ inputs.mode || vars.POST_MODE }}
+      - name: Save history
+        if: always() && steps.post.outcome != 'skipped'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/posts.json
+          git diff --cached --quiet || { git commit -m "data: update post history"; git pull --rebase; git push; }
+      - name: Notify
+        if: steps.post.outputs.date
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DATE: ${{ steps.post.outputs.date }}
+          LABEL: ${{ steps.post.outputs.label }}
+          HOOK: ${{ steps.post.outputs.hook }}
+        run: |
+          body=$(printf '**%s %s**\n\n`%s`\n\n취소하거나 고치려면 https://publish.buffer.com 에서 저녁 8시 전에 처리하세요.' "$DATE" "$LABEL" "$HOOK")
+          number=$(gh issue list --state open --limit 100 --json number,title --jq '[.[] | select(.title == "게시 알림")][0].number // empty')
+          if [ -n "$number" ]; then gh issue comment "$number" --body "$body"; else gh issue create --title "게시 알림" --body "$body"; fi
