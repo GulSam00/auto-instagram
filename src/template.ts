@@ -1,6 +1,6 @@
 import { WEEKS, type YearProgress } from "./calendar.js";
 import { CONFIG } from "./config.js";
-import type { Card } from "./schema.js";
+import type { Card, Slide } from "./schema.js";
 
 const escapeHtml = (value: string): string =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -14,6 +14,18 @@ body{font-family:"Noto Sans CJK KR","Noto Sans KR",sans-serif;word-break:keep-al
 .whole{white-space:nowrap}
 mark{color:#ffd21f;background:linear-gradient(transparent 15%,#141414 15%,#141414 93%,transparent 93%);padding:0 .1em;margin:0 -.04em}
 .todo{display:flex;align-items:center;gap:22px;font-size:44px;font-weight:900;margin:0 0 40px}.todo b{width:52px;height:52px;border:7px solid currentColor}
+.chat{display:flex;flex-direction:column;gap:.5em;font-weight:700;line-height:1.35;letter-spacing:-.03em}
+.chat div{max-width:82%;padding:.48em .75em;border-radius:.75em;align-self:flex-start;border-bottom-left-radius:.12em}
+.chat .me{align-self:flex-end;border-radius:.75em;border-bottom-right-radius:.12em}
+.dark .chat div{background:#34322d}.dark .chat .me{background:#ffd21f;color:#141414}
+.yellow .chat div{background:#fff}.yellow .chat .me{background:#141414;color:#f6f1e4}
+.compare{font-weight:900;line-height:1.25;letter-spacing:-.045em}
+.compare div{padding:.62em 0}.compare div+div{border-top:4px solid currentColor}
+.compare small{display:block;font-size:.5em;font-weight:700;letter-spacing:-.02em;margin-bottom:.45em}.dark small{color:#ffd21f}
+.list{font-weight:800;line-height:1.25;letter-spacing:-.04em}
+.list small{display:block;font-size:.6em;font-weight:700;letter-spacing:-.02em;margin-bottom:.7em}
+.list div{padding:.42em 0;border-top:4px solid currentColor}
+.struck div{border:0;padding:.28em 0}.struck span{text-decoration:line-through;text-decoration-thickness:.09em;text-decoration-color:#ffd21f;opacity:.75}
 .by{font-size:40px;line-height:1.5;margin-top:64px;color:#b9b3a4}.by strong{display:block;font-size:48px;color:#ffd21f}
 main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
 h1{font-weight:900;line-height:1.24;letter-spacing:-.045em;text-wrap:balance}
@@ -46,44 +58,49 @@ function marked(hook: string, emphasis: string): string {
   return `${part(hook.slice(0, at))}<span class="whole"><mark>${part(emphasis)}</mark>${part(tail)}</span>${part(after.slice(tail.length))}`;
 }
 
-interface Slide {
-  tone: "yellow" | "dark";
-  html: string;
+/** 글자 크기를 한 번에 줄일 수 있게, 안쪽 크기는 모두 em으로 두고 바깥 한 곳에만 px을 줍니다. */
+const fitted = (className: string, size: number, html: string) =>
+  `<div data-fit class="${className}" style="font-size:${size}px">${html}</div>`;
+
+function slideHtml(slide: Slide): string {
+  const safe = (text: string) => escapeHtml(keepTogether(text));
+  switch (slide.type) {
+    case "text":
+      return title(slide.text, 104);
+    case "chat":
+      return fitted("chat", 64, slide.messages.map(({ from, text }) => `<div class="${from}">${safe(text)}</div>`).join(""));
+    case "compare":
+      return fitted("compare", 100, slide.sides.map(({ label, text }) => `<div><small>${safe(label)}</small>${safe(text)}</div>`).join(""));
+    case "list":
+      return fitted(
+        slide.struck ? "list struck" : "list", 84,
+        `<small>${safe(slide.title)}</small>${slide.items.map((item) => `<div><span>${safe(item)}</span></div>`).join("")}`,
+      );
+    case "todo":
+      return `<div class="todo"><b></b>오늘 할 일</div>${title(slide.action, 112)}${slide.detail ? body(slide.detail, 50) : ""}`;
+  }
 }
 
-/** 마지막 장은 형식과 상관없이 노란색 '오늘 할 일'입니다. 이 채널에서 매번 얻어 가는 것이라 모양을 고정합니다. */
-const actionSlide = (card: Card): Slide => ({
-  tone: "yellow",
-  html: `<div class="todo"><b></b>오늘 할 일</div>${title(card.action, 112)}${body(card.action_detail, 50)}`,
-});
-
-function slides(card: Card): Slide[] {
-  if (card.kind === "quote") {
-    const { person, about, source } = card.quote;
-    // 명언은 문장마다 줄을 바꿔 원문의 호흡을 살립니다.
-    const said = escapeHtml(keepTogether(card.hook)).replaceAll(". ", ".<br>");
-    return [
-      {
-        tone: "dark",
-        html: `<h1 data-fit class="said" style="font-size:82px">${said}</h1>
-<p class="by"><strong>${escapeHtml(person)}</strong>${escapeHtml(about)}<br>${escapeHtml(source)}</p>`,
-      },
-      { tone: "dark", html: title(card.reflection, 100) },
-      actionSlide(card),
-    ];
+/** 첫 장은 피드에 보이는 얼굴이라 형식마다 고정합니다: 명언은 검정, 팩폭은 노랑. */
+function cover(card: Card): { tone: Slide["tone"]; html: string } {
+  if (card.kind === "punch") {
+    return { tone: "yellow", html: `<h1 data-fit style="font-size:136px">${marked(card.hook, card.emphasis)}</h1>` };
   }
-  return [
-    { tone: "yellow", html: `<h1 data-fit style="font-size:136px">${marked(card.hook, card.emphasis)}</h1>` },
-    { tone: "dark", html: title(card.reason, 92) },
-    actionSlide(card),
-  ];
+  const { person, about, source } = card.quote;
+  // 명언은 문장마다 줄을 바꿔 원문의 호흡을 살립니다.
+  const said = escapeHtml(keepTogether(card.hook)).replaceAll(". ", ".<br>");
+  return {
+    tone: "dark",
+    html: `<h1 data-fit class="said" style="font-size:82px">${said}</h1>
+<p class="by"><strong>${escapeHtml(person)}</strong>${escapeHtml(about)}<br>${escapeHtml(source)}</p>`,
+  };
 }
 
 export function renderHtml(card: Card, progress: YearProgress): string[] {
   const ticks = Array.from({ length: WEEKS }, (_, i) =>
     i < progress.week ? '<i class="on"></i>' : "<i></i>",
   ).join("");
-  return slides(card).map(
+  return [cover(card), ...card.slides.map((slide) => ({ tone: slide.tone, html: slideHtml(slide) }))].map(
     ({ tone, html }) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>${CSS}</style></head>
 <body class="${tone}"><main>${html}</main><div class="weeks">${ticks}</div>
 <footer><div class="left"><b>${progress.remaining}</b><div><span>${progress.year + 1}년까지</span><strong>주 남음</strong></div></div>

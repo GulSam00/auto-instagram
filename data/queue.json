@@ -4,9 +4,27 @@
     "card": {
       "kind": "quote",
       "quote_id": "seneca-wasted-time",
-      "reflection": "어제 저녁 세 시간, 어디에 썼는지 기억나나?",
-      "action": "저녁 30분 먼저 정하기",
-      "action_detail": "오늘 저녁 30분을 무엇에 쓸지, 집에 가기 전에 정해 두세요.",
+      "slides": [
+        {
+          "type": "compare",
+          "tone": "yellow",
+          "sides": [
+            {
+              "label": "5만 원이 비면",
+              "text": "통장을 뒤져 본다"
+            },
+            {
+              "label": "저녁 세 시간이 비면",
+              "text": "모르고 잔다"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "tone": "dark",
+          "text": "어제 저녁은 어디에 썼나?"
+        }
+      ],
       "caption": "2천 년 전 로마에서도 시간이 없다는 말을 했나 봐요. 새해 계획을 세웠다면 어제 저녁부터 떠올려 보세요. 어디로 갔는지 모르겠는 시간이 있었나요?",
       "hashtags": [
         "새해계획",
@@ -20,9 +38,28 @@
       "kind": "punch",
       "hook": "작년에도 올해는 다르다고 했다.",
       "emphasis": "올해는 다르다",
-      "reason": "달력은 바뀌었는데, 하루는 작년 그대로다.",
-      "action": "하루에서 하나 빼기",
-      "action_detail": "늘 하던 것 하나를 오늘만 빼고, 그 자리에 하고 싶던 일을 넣으세요.",
+      "slides": [
+        {
+          "type": "list",
+          "tone": "dark",
+          "title": "작년 초의 나",
+          "items": [
+            "운동 등록",
+            "영어 앱 결제",
+            "새 다이어리"
+          ]
+        },
+        {
+          "type": "text",
+          "tone": "dark",
+          "text": "지금 남은 건 자동 결제 알림이다."
+        },
+        {
+          "type": "text",
+          "tone": "yellow",
+          "text": "올해는 뭘 그만둘 건가?"
+        }
+      ],
       "caption": "새로운 다짐은 많았는데 빈자리는 만들어 뒀나요? 꽉 찬 하루에는 새 일이 들어갈 곳이 없어요. 오늘은 더하기 전에 하나만 빼 보세요.",
       "hashtags": [
         "자기계발",
@@ -35,9 +72,31 @@
     "card": {
       "kind": "quote",
       "quote_id": "confucius-knowing-others",
-      "reflection": "서운하다고는 했는데, 무슨 일 있냐고는 물어봤나?",
-      "action": "사정부터 물어보기",
-      "action_detail": "서운했던 사람에게 요즘 어떻게 지내는지 먼저 물어보세요.",
+      "slides": [
+        {
+          "type": "chat",
+          "tone": "dark",
+          "messages": [
+            {
+              "from": "me",
+              "text": "왜 연락 안 했어?"
+            },
+            {
+              "from": "other",
+              "text": "요즘 좀 힘들었어."
+            },
+            {
+              "from": "me",
+              "text": "난 서운했어."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "tone": "yellow",
+          "text": "무슨 일인지는, 끝내 묻지 않았다."
+        }
+      ],
       "caption": "나를 몰라준다고 느낀 날, 나는 그 사람의 하루를 얼마나 알고 있었나요? 따지기 전에 질문을 하나만 먼저 해 보세요.",
       "hashtags": [
         "인간관계",
@@ -51,9 +110,33 @@
       "kind": "punch",
       "hook": "제일 편한 사람에게 제일 대충 말한다.",
       "emphasis": "대충 말한다",
-      "reason": "카페 직원에게는 웃으면서, 집에서 온 전화는 귀찮게 받는다.",
-      "action": "고마웠던 일 보내기",
-      "action_detail": "가까운 사람 한 명에게 고마웠던 일 하나를 적어 보내세요.",
+      "slides": [
+        {
+          "type": "compare",
+          "tone": "dark",
+          "sides": [
+            {
+              "label": "카페 직원에게",
+              "text": "“감사합니다!”"
+            },
+            {
+              "label": "엄마 전화에",
+              "text": "“어, 왜.”"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "tone": "dark",
+          "text": "친절은 밖에서 다 쓰고 집에 들어온다."
+        },
+        {
+          "type": "todo",
+          "tone": "yellow",
+          "action": "첫마디만 다정하게",
+          "detail": "오늘 집에서 온 전화를 받을 때 해 보세요."
+        }
+      ],
       "caption": "오늘 가장 친절했던 상대는 누구였나요? 혹시 오늘 처음 본 사람은 아니었나요? 그 친절을 가까운 사람에게도 한 번 써 보세요.",
       "hashtags": [
         "인간관계",
@@ -66,9 +149,23 @@
     "card": {
       "kind": "quote",
       "quote_id": "van-gogh-small-things",
-      "reflection": "큰 결심은 기억나는데, 어제 끝낸 작은 일은?",
-      "action": "가장 작은 일 끝내기",
-      "action_detail": "큰 목표는 잠깐 덮고, 오늘 안에 끝날 일 하나만 끝내세요.",
+      "slides": [
+        {
+          "type": "text",
+          "tone": "dark",
+          "text": "큰 결심은 기억나는데, 어제 끝낸 작은 일은?"
+        },
+        {
+          "type": "list",
+          "tone": "yellow",
+          "title": "이 정도면 된다",
+          "items": [
+            "책 한 쪽",
+            "메일 한 통",
+            "설거지 한 번"
+          ]
+        }
+      ],
       "caption": "고흐가 동생 테오에게 보낸 편지에 쓴 말이에요. 올해 목표가 너무 커서 손이 안 간다면, 그중 오늘 끝낼 수 있는 조각은 무엇인가요?",
       "hashtags": [
         "목표",
@@ -82,9 +179,35 @@
       "kind": "punch",
       "hook": "남는 시간에 하겠다는 건, 안 하겠다는 말이다.",
       "emphasis": "안 하겠다",
-      "reason": "친구와는 7시에 만나기로 하고, 내 공부는 “이따가”다.",
-      "action": "시작할 시각 정하기",
-      "action_detail": "하고 싶던 일 하나에 오늘 시작할 시각을 붙여 보세요.",
+      "slides": [
+        {
+          "type": "chat",
+          "tone": "dark",
+          "messages": [
+            {
+              "from": "other",
+              "text": "우리 언제 볼까?"
+            },
+            {
+              "from": "me",
+              "text": "내일 7시!"
+            },
+            {
+              "from": "other",
+              "text": "공부는 언제 해?"
+            },
+            {
+              "from": "me",
+              "text": "이따가."
+            }
+          ]
+        },
+        {
+          "type": "todo",
+          "tone": "yellow",
+          "action": "“이따가”를 시각으로 바꾸기"
+        }
+      ],
       "caption": "시간 나면 하겠다던 일, 시간이 났을 때 정말 했나요? 길게 잡지 않아도 돼요. 오늘은 시작할 시각 하나만 정해 보세요.",
       "hashtags": [
         "시간관리",
@@ -97,9 +220,24 @@
     "card": {
       "kind": "quote",
       "quote_id": "emerson-be-a-friend",
-      "reflection": "마지막으로 내가 먼저 연락한 게 언제였나?",
-      "action": "용건 없이 안부 묻기",
-      "action_detail": "요즘 뜸해진 친구 한 명에게 부탁 말고 안부만 보내 보세요.",
+      "slides": [
+        {
+          "type": "list",
+          "tone": "dark",
+          "title": "쓰다가 지운 메시지",
+          "items": [
+            "잘 지내?",
+            "갑자기 생각나서",
+            "별일은 없고 그냥"
+          ],
+          "struck": true
+        },
+        {
+          "type": "text",
+          "tone": "yellow",
+          "text": "그 친구도 지웠을지 모른다."
+        }
+      ],
       "caption": "친구가 줄었다고 느낄 때, 연락을 기다린 쪽은 누구였나요? 답장이 늦어도 괜찮아요. 오늘은 보내는 쪽이 되어 보세요.",
       "hashtags": [
         "친구",
@@ -113,9 +251,23 @@
       "kind": "punch",
       "hook": "다 안다고 생각한 날부터 묻지 않았다.",
       "emphasis": "묻지 않았다",
-      "reason": "“밥 먹었어?” 말고, 마지막으로 물어본 게 뭐였나.",
-      "action": "새로운 질문 하나",
-      "action_detail": "연인에게 한 번도 안 해 본 질문 하나를 오늘 건네 보세요.",
+      "slides": [
+        {
+          "type": "text",
+          "tone": "dark",
+          "text": "“밥 먹었어?” 말고, 마지막으로 물어본 게 뭐였나."
+        },
+        {
+          "type": "list",
+          "tone": "yellow",
+          "title": "아직 안 물어본 것",
+          "items": [
+            "요즘 신경 쓰는 일",
+            "최근에 바뀐 취향",
+            "서운했던 날"
+          ]
+        }
+      ],
       "caption": "처음에는 사소한 것까지 궁금했는데, 요즘은 무엇을 물어봤나요? 밥 먹었냐는 말 대신 다른 질문을 하나 골라 보세요.",
       "hashtags": [
         "연애",
@@ -128,10 +280,42 @@
     "card": {
       "kind": "quote",
       "quote_id": "yi-i-no-retreat",
-      "reflection": "칭찬을 듣고 “제가 뭘요”라며 넘긴 게 언제였나?",
-      "action": "해낸 일 말하기",
-      "action_detail": "오늘 내가 해낸 일 하나를 “별거 아닌데” 없이 말해 보세요.",
-      "caption": "겸손하게 말하다가 정말로 나를 작게 보게 된 적이 있나요? 자랑이 아니어도 돼요. 오늘 해낸 일을 있는 그대로 한 줄만 말해 보세요.",
+      "slides": [
+        {
+          "type": "chat",
+          "tone": "dark",
+          "messages": [
+            {
+              "from": "other",
+              "text": "이거 진짜 잘했다."
+            },
+            {
+              "from": "me",
+              "text": "운이 좋았어요."
+            },
+            {
+              "from": "other",
+              "text": "혼자 다 했잖아."
+            },
+            {
+              "from": "me",
+              "text": "별거 아니에요."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "tone": "dark",
+          "text": "칭찬 두 번을 다 돌려보냈다."
+        },
+        {
+          "type": "todo",
+          "tone": "yellow",
+          "action": "칭찬 하나 받아 두기",
+          "detail": "“고맙습니다”까지만 답하고 멈춰 보세요."
+        }
+      ],
+      "caption": "칭찬을 들으면 바로 깎아내리는 버릇이 있나요? 겸손하려던 말이 쌓이면 나도 그 말을 믿게 돼요. 오늘은 고맙다는 말에서 한 번 멈춰 보세요.",
       "hashtags": [
         "자존감",
         "자기계발"
@@ -144,9 +328,27 @@
       "kind": "punch",
       "hook": "남의 1년은 다 보면서, 내 하루는 안 본다.",
       "emphasis": "안 본다",
-      "reason": "친구의 합격 소식은 기억하면서, 어제 내가 한 일은 모른다.",
-      "action": "한 달 전과 비교하기",
-      "action_detail": "한 달 전보다 나아진 것 하나를 찾아 오늘 적어 보세요.",
+      "slides": [
+        {
+          "type": "compare",
+          "tone": "dark",
+          "sides": [
+            {
+              "label": "친구의 합격",
+              "text": "날짜까지 기억난다"
+            },
+            {
+              "label": "어제의 나",
+              "text": "뭐 했더라"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "tone": "yellow",
+          "text": "한 달 전의 나와는 비교해 봤나?"
+        }
+      ],
       "caption": "남과 비교하면 늘 늦은 것 같아요. 그런데 한 달 전의 나와는 비교해 봤나요? 아주 작은 차이여도 하나만 찾아 적어 보세요.",
       "hashtags": [
         "비교",
@@ -159,9 +361,31 @@
     "card": {
       "kind": "quote",
       "quote_id": "wollstonecraft-friendship",
-      "reflection": "바쁠 때 제일 먼저 미룬 약속은 누구와의 약속이었나?",
-      "action": "미룬 약속 다시 잡기",
-      "action_detail": "“언제 한번 보자”고만 했던 친구에게 날짜를 하나 물어보세요.",
+      "slides": [
+        {
+          "type": "chat",
+          "tone": "dark",
+          "messages": [
+            {
+              "from": "me",
+              "text": "언제 한번 보자."
+            },
+            {
+              "from": "other",
+              "text": "좋아! 언제?"
+            },
+            {
+              "from": "me",
+              "text": "다음에 연락할게."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "tone": "yellow",
+          "text": "그 뒤로 둘 다 연락하지 않았다."
+        }
+      ],
       "caption": "200년도 더 전에 나온 책의 한 문장이에요. 요즘 내 달력에 친구 이름이 있나요? 언제 한번 보자는 말을 오늘은 날짜로 바꿔 보세요.",
       "hashtags": [
         "친구",
@@ -175,10 +399,24 @@
       "kind": "punch",
       "hook": "말 안 해도 알 거라 믿고, 혼자 서운해한다.",
       "emphasis": "혼자 서운해한다",
-      "reason": "“괜찮아”라고 해 놓고, 진짜 괜찮은 줄 알았냐고 한다.",
-      "action": "오늘 일 하나 말하기",
-      "action_detail": "편한 가족 한 명에게 오늘 있었던 일 하나를 먼저 말해 보세요.",
-      "caption": "가족이라서 알겠지 하고 넘긴 말이 있나요? 깊은 이야기가 아니어도 돼요. 오늘 먹은 점심 이야기부터 꺼내 보세요.",
+      "slides": [
+        {
+          "type": "list",
+          "tone": "dark",
+          "title": "“괜찮아”의 진짜 뜻",
+          "items": [
+            "안 괜찮아",
+            "눈치채 줘",
+            "한 번만 더 물어봐"
+          ]
+        },
+        {
+          "type": "text",
+          "tone": "yellow",
+          "text": "상대가 들은 말은 “괜찮아”뿐이다."
+        }
+      ],
+      "caption": "괜찮다고 말해 놓고 혼자 서운했던 날이 있나요? 길게 설명하지 않아도 돼요. “사실 조금 서운했어” 한마디면 상대도 알 수 있어요.",
       "hashtags": [
         "가족",
         "대화"
@@ -190,9 +428,27 @@
     "card": {
       "kind": "quote",
       "quote_id": "confucius-drawing-line",
-      "reflection": "해 보고 못 한 건가, 못 할 것 같아서 안 한 건가?",
-      "action": "그어 둔 선 넘어 보기",
-      "action_detail": "“난 그거 못해”라고 말해 온 일 하나를 첫 단계만 해 보세요.",
+      "slides": [
+        {
+          "type": "compare",
+          "tone": "yellow",
+          "sides": [
+            {
+              "label": "해 본 일",
+              "text": "“그건 어렵더라.”"
+            },
+            {
+              "label": "안 해 본 일",
+              "text": "“난 그런 거 못해.”"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "tone": "dark",
+          "text": "둘 중 어느 말을 더 자주 하나?"
+        }
+      ],
       "caption": "제자가 힘이 모자라 못 하겠다고 하자 공자가 한 말이에요. 나는 어디에 선을 그어 뒀나요? 끝까지 갈 생각은 말고 선만 한 번 넘어 보세요.",
       "hashtags": [
         "도전",
@@ -206,9 +462,24 @@
       "kind": "punch",
       "hook": "못하는 걸 들킬까 봐 시작을 안 한다.",
       "emphasis": "시작을 안 한다",
-      "reason": "아무도 안 보는데, 혼자 심사받고 있다.",
-      "action": "엉성하게 10분 하기",
-      "action_detail": "미뤄 둔 일 하나를 오늘 10분만, 일부러 엉성하게 해 보세요.",
+      "slides": [
+        {
+          "type": "text",
+          "tone": "dark",
+          "text": "아무도 안 보는데, 혼자 심사받고 있다."
+        },
+        {
+          "type": "text",
+          "tone": "dark",
+          "text": "심사위원도 나, 탈락자도 나."
+        },
+        {
+          "type": "todo",
+          "tone": "yellow",
+          "action": "엉성하게 10분 하기",
+          "detail": "미뤄 둔 일 하나를 일부러 못해 보세요."
+        }
+      ],
       "caption": "잘할 자신이 생기면 시작하려고 했나요? 그 자신은 보통 시작한 다음에 조금씩 생겨요. 오늘은 못해도 되는 10분을 써 보세요.",
       "hashtags": [
         "시작",
