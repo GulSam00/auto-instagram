@@ -1,6 +1,6 @@
 export const CONFIG = {
   /** 카드 오른쪽 아래에 표시할 이름 */
-  channelName: "52주",
+  channelName: "52 Weeks",
   /** 한국 시간 기준 게시 시각 */
   publishHour: 20,
   /** 매주 채워 둘 카드 수. 2주분이라 주간 작성이 한 번 빠져도 게시가 이어집니다. */
