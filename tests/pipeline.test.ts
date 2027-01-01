@@ -90,14 +90,14 @@ describe("카드 재고", () => {
 });
 
 describe("Buffer 예약", () => {
-  function fakeBuffer({ paused = false, scheduled = [] as string[], createError = "" } = {}) {
+  function fakeBuffer({ paused = false, scheduled = [] as string[], channels = [["ig", "instagram"]], createError = "" } = {}) {
     const calls: Array<{ url: string; body: string; headers: Headers }> = [];
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
       const body = typeof init.body === "string" ? init.body : "";
       calls.push({ url, body, headers: new Headers(init.headers) });
       if (url.startsWith("https://uploads.")) return Response.json({ id: `asset-${calls.length}`, status: "ready" }, { status: 201 });
       if (body.includes("organizations")) return Response.json({ data: { account: { organizations: [{ id: "org" }] } } });
-      if (body.includes("query Channels")) return Response.json({ data: { channels: [{ id: "ig", name: "c", service: "instagram", isQueuePaused: paused }] } });
+      if (body.includes("query Channels")) return Response.json({ data: { channels: channels.map(([id, service]) => ({ id, name: "c", service, isQueuePaused: paused })) } });
       if (body.includes("query Posts")) return Response.json({ data: { posts: { edges: scheduled.map((dueAt) => ({ node: { dueAt } })) } } });
       if (body.includes("query Post(")) return Response.json({ errors: [{ message: "NOT_FOUND" }] });
       return Response.json({ data: { createPost: createError ? { message: createError } : { post: { id: "new" } } } });
@@ -134,6 +134,17 @@ describe("Buffer 예약", () => {
     expect(await publishNext([], d, NOW)).toBeNull();
     expect(d.render).not.toHaveBeenCalled();
     expect(created(calls)).toHaveLength(0);
+  });
+  it("인스타그램 채널이 하나면 ID 없이 쓰고, 여러 개면 ID로 고른다", async () => {
+    const pick = (channels: string[][], id?: string) => {
+      fakeBuffer({ channels });
+      return new BufferClient("SECRET", 0).instagramChannel(id);
+    };
+    const two = [["a", "instagram"], ["b", "instagram"], ["t", "threads"]];
+    expect((await pick([["t", "threads"], ["a", "instagram"]], "잘못된 값")).id).toBe("a");
+    expect((await pick(two, " b\n")).id).toBe("b");
+    await expect(pick(two)).rejects.toThrow("2개");
+    await expect(pick([["t", "threads"]])).rejects.toThrow("연결된 인스타그램 채널이 없음");
   });
   it("Buffer에서 채널을 멈추면 만들지 않는다", async () => {
     fakeBuffer({ paused: true });

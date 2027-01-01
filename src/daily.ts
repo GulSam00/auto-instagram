@@ -9,7 +9,7 @@ import { POSTS, QUEUE, readPosts, readQueue, writePosts } from "./store.js";
 
 const EnvSchema = z.object({
   BUFFER_API_KEY: z.string().min(1, "BUFFER_API_KEY가 없음"),
-  BUFFER_CHANNEL_ID: z.string().min(1, "BUFFER_CHANNEL_ID가 없음"),
+  BUFFER_CHANNEL_ID: z.string().optional(),
   POST_MODE: z.enum(["draft", "publish"]).default("draft"),
   GITHUB_OUTPUT: z.string().optional(),
 });
