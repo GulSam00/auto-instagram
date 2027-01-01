@@ -11,7 +11,8 @@ html,body{width:1080px;height:1350px;overflow:hidden}
 body{font-family:"Noto Sans CJK KR","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;color:#141414;display:flex;flex-direction:column;padding:68px 84px 56px}
 .yellow{background:#ffd21f}.dark{background:#141414;color:#f6f1e4}
 .said{font-family:"Noto Serif CJK KR","Noto Serif KR",serif;font-weight:700;line-height:1.42;letter-spacing:-.035em}
-mark{white-space:nowrap;color:#ffd21f;background:linear-gradient(transparent 15%,#141414 15%,#141414 93%,transparent 93%);padding:0 .1em;margin:0 -.04em}
+.whole{white-space:nowrap}
+mark{color:#ffd21f;background:linear-gradient(transparent 15%,#141414 15%,#141414 93%,transparent 93%);padding:0 .1em;margin:0 -.04em}
 .todo{display:flex;align-items:center;gap:22px;font-size:44px;font-weight:900;margin:0 0 40px}.todo b{width:52px;height:52px;border:7px solid currentColor}
 .by{font-size:40px;line-height:1.5;margin-top:64px;color:#b9b3a4}.by strong{display:block;font-size:48px;color:#ffd21f}
 main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
@@ -39,7 +40,10 @@ function marked(hook: string, emphasis: string): string {
   const at = hook.indexOf(emphasis);
   const part = (text: string) => escapeHtml(keepTogether(text));
   if (at < 0) return part(hook);
-  return `${part(hook.slice(0, at))}<mark>${part(emphasis)}</mark>${part(hook.slice(at + emphasis.length))}`;
+  // 바로 붙은 조사와 마침표까지 한 줄에 묶어, "말 / 이다"나 마침표만 다음 줄로 떨어지지 않게 합니다.
+  const after = hook.slice(at + emphasis.length);
+  const tail = after.match(/^\S*/)?.[0] ?? "";
+  return `${part(hook.slice(0, at))}<span class="whole"><mark>${part(emphasis)}</mark>${part(tail)}</span>${part(after.slice(tail.length))}`;
 }
 
 interface Slide {
