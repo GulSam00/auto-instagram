@@ -4,7 +4,7 @@ import { kstDate, nextPublishAt, yearProgress } from "./calendar.js";
 import { CONFIG } from "./config.js";
 import { livePosts, pendingCards } from "./queue.js";
 import { CardOverflowError } from "./render.js";
-import type { PostRecord, QueueEntry } from "./schema.js";
+import type { Card, PostRecord, QueueEntry } from "./schema.js";
 import { renderHtml } from "./template.js";
 
 export interface Deps {
@@ -30,6 +30,13 @@ async function pickCard(posts: PostRecord[], deps: Deps, dueAt: Date): Promise<Q
     console.warn(`건너뜀 "${entry.card.hook}": ${problems.join(" / ")}`);
   }
   throw new Error("쓸 수 있는 카드가 없어 게시하지 않음. data/queue.json을 채우세요.");
+}
+
+/** 본문, (명언이면 원문과 출처), 해시태그 순서. 고정 태그는 항상 맨 앞이고 카드에 또 있어도 한 번만 씁니다. */
+export function postText(card: Card): string {
+  const tags = [...new Set([CONFIG.fixedHashtag, ...card.hashtags])].map((tag) => `#${tag}`).join(" ");
+  const credit = card.kind === "quote" ? `${card.quote.person}, ${card.quote.source}\n원문: ${card.quote.original}` : "";
+  return [card.caption, credit, tags].filter(Boolean).join("\n\n");
 }
 
 /** 성과 수집이 실패해도 게시는 계속합니다. Buffer의 갱신이 30일 뒤 멈추므로 그때까지만 조회합니다. */
@@ -67,13 +74,13 @@ export async function publishNext(posts: PostRecord[], deps: Deps, now: Date): P
   const { topic, card, images } = await pickCard(posts, deps, dueAt);
 
   const spoken = cardTexts(card).filter(([field]) => field !== "caption").map(([, text]) => text).join(" ");
+  const cover = card.kind === "quote" ? `${card.hook} ${card.quote.person}, ${card.quote.source}` : card.hook;
   const assets: Array<{ id: string; altText: string }> = [];
   for (const [index, image] of images.entries()) {
     const id = await deps.buffer.uploadJpeg(channel, `${publishDate}-${index + 1}.jpg`, image);
-    assets.push({ id, altText: index === 0 ? card.hook : spoken });
+    assets.push({ id, altText: index === 0 ? cover : spoken });
   }
-  const text = [card.caption, card.hashtags.map((tag) => `#${tag}`).join(" ")].filter(Boolean).join("\n\n");
-  const id = await deps.buffer.createPost({ channel, text, assets, dueAt, draft: deps.mode === "draft" });
+  const id = await deps.buffer.createPost({ channel, text: postText(card), assets, dueAt, draft: deps.mode === "draft" });
 
   return {
     publish_date: publishDate,

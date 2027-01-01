@@ -43,6 +43,10 @@ pnpm queue:plan    # 더 써야 할 형식과 소재, 피할 문장
 pnpm queue:check   # 재고 전체 검사
 ```
 
+명언은 원문을 확인한 `data/quotes.json`에서만 가져옵니다. 목록에 없는 명언을 가리키면 검사가 실패합니다. 명언을 더하는 기준은 작성 기준에 있습니다.
+
+모든 게시물의 첫 번째 해시태그는 `#52주`입니다(`src/config.ts`의 `fixedHashtag`).
+
 ## 로컬에서 확인하기
 
 Node.js 22.12 이상, Chrome, Noto Sans CJK KR 글꼴이 필요합니다.
@@ -60,6 +64,7 @@ pnpm test
 | `src/config.ts` | 채널 이름, 게시 시각, 재고 목표 |
 | `docs/content-guide.md` | 문장 작성과 검수 기준 |
 | `data/queue.json` | 게시를 기다리는 카드 |
+| `data/quotes.json`, `src/quotes.ts` | 원문을 확인한 명언 목록과 카드에 연결하기 |
 | `src/queue.ts` | 남은 카드 계산, 쓸 차례, 재고 검사 |
 | `src/check.ts` | 금지 표현·길이·중복 검사 |
 | `src/calendar.ts` | 한국 시간과 52주 계산 |
