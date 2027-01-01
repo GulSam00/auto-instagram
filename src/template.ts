@@ -14,12 +14,13 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:cent
 h1{font-weight:900;line-height:1.24;letter-spacing:-.045em;text-wrap:balance}
 p{font-weight:500;line-height:1.55;margin-top:44px;text-wrap:balance}
 ol{list-style:none;padding:0;margin-top:40px}
-li{font-size:60px;font-weight:700;padding:20px 0;border-top:3px solid #141414;letter-spacing:-.03em}
+li{font-size:60px;font-weight:700;padding:24px 0;border-top:3px solid #141414;letter-spacing:-.03em}
 .weeks{display:flex;gap:6px;margin-top:40px}
 .weeks i{flex:1;height:34px;border:3px solid #141414}.weeks i.on{background:#141414}
 footer{display:flex;justify-content:space-between;align-items:flex-end;font-size:30px;font-weight:700;line-height:1.35;margin-top:24px}
-.left b{display:block;font-size:96px;font-weight:900;line-height:.8;letter-spacing:-.04em;margin-top:14px}
-.left small{font-size:38px;letter-spacing:-.02em;margin-left:12px}
+.left{display:flex;align-items:center;gap:16px;font-size:32px;line-height:1.2}
+.left b{font-size:116px;font-weight:900;line-height:.74;letter-spacing:-.04em;position:relative;top:-.07em}
+.left span,.left strong{display:block}.left strong{font-size:40px;font-weight:900;letter-spacing:-.02em}
 .now{text-align:right}.now span{display:block}`;
 
 const title = (text: string, size: number) => `<h1 data-fit style="font-size:${size}px">${escapeHtml(text)}</h1>`;
@@ -41,7 +42,7 @@ export function renderHtml(card: Card, progress: YearProgress): string[] {
   return slides(card).map(
     (content) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>${CSS}</style></head>
 <body class="${card.kind}"><main>${content}</main><div class="weeks">${ticks}</div>
-<footer><div class="left">${progress.year + 1}년까지<b>${progress.remaining}<small>주 남음</small></b></div>
+<footer><div class="left"><b>${progress.remaining}</b><div><span>${progress.year + 1}년까지</span><strong>주 남음</strong></div></div>
 <div class="now"><span>${progress.year}년의 ${progress.week}주</span><span>${escapeHtml(CONFIG.channelName)}</span></div></footer></body></html>`,
   );
 }

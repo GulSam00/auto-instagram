@@ -37,7 +37,7 @@ describe("52주 눈금", () => {
   });
   it("아래에 다음 해까지 남은 주와 올해 몇 주째인지 쓴다", () => {
     for (const html of renderHtml(PUNCH, { year: 2027, week: 1, remaining: 52 })) {
-      expect(html).toContain("2028년까지<b>52<small>주 남음</small></b>");
+      expect(html).toContain("<b>52</b><div><span>2028년까지</span><strong>주 남음</strong></div>");
       expect(html).toContain("<span>2027년의 1주</span>");
     }
   });
