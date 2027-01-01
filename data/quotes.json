@@ -118,5 +118,35 @@
     "about": "고대 로마 철학자",
     "source": "『루킬리우스에게 보내는 편지』 1",
     "url": "https://www.uvm.edu/~jbailly/commentaries/letters/seneca1.html"
+  },
+  {
+    "id": "seneca-trust",
+    "topic": "인간관계",
+    "text": "그를 믿을 만하다고 여기면, 그를 그렇게 만들 것이다.",
+    "original": "Fidelem si putaveris, facies.",
+    "person": "세네카",
+    "about": "고대 로마 철학자",
+    "source": "『루킬리우스에게 보내는 편지』 3",
+    "url": "https://uvm.edu/~jbailly/commentaries/letters/seneca3.html"
+  },
+  {
+    "id": "confucius-golden-rule",
+    "topic": "인간관계",
+    "text": "내가 원하지 않는 일을, 남에게 하지 마라.",
+    "original": "己所不欲，勿施於人。",
+    "person": "공자",
+    "about": "고대 중국 사상가",
+    "source": "『논어』 안연편",
+    "url": "https://gutenberg.org/cache/epub/4094/pg4094-images.html"
+  },
+  {
+    "id": "confucius-last-basket",
+    "topic": "자기계발",
+    "text": "산을 쌓다가 한 삼태기를 남기고 멈춰도, 내가 멈춘 것이다.",
+    "original": "譬如為山，未成一簣，止，吾止也。",
+    "person": "공자",
+    "about": "고대 중국 사상가",
+    "source": "『논어』 자한편",
+    "url": "https://gutenberg.org/cache/epub/4094/pg4094-images.html"
   }
 ]

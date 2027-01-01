@@ -16,5 +16,5 @@ export const CONFIG = {
   discloseAi: false,
 } as const;
 
-export const KINDS = ["quote", "punch", "checklist"] as const;
+export const KINDS = ["quote", "punch"] as const;
 export const TOPICS = ["자기계발", "인간관계"] as const;

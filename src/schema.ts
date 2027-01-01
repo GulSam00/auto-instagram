@@ -8,17 +8,10 @@ const common = {
 
 const PunchSchema = z.object({
   hook: z.string().describe("첫 장. 30자 이내의 단정적인 한 문장"),
-  reason: z.string().describe("둘째 장. 찌른 이유를 40자 이내로"),
+  emphasis: z.string().describe("hook에서 형광펜으로 칠할 부분. hook에 있는 글자 그대로, 10자 이내"),
+  reason: z.string().describe("둘째 장. 찔리는 장면을 40자 이내로"),
   action: z.string().describe("셋째 장 제목. 오늘 할 행동, 16자 이내"),
   action_detail: z.string().describe("셋째 장 설명. 50자 이내"),
-  ...common,
-});
-
-const ChecklistSchema = z.object({
-  hook: z.string().describe("첫 장 제목. 30자 이내"),
-  question: z.string().describe("둘째 장 제목. 스스로 세어 보게 하는 질문, 16자 이내"),
-  items: z.array(z.string()).describe("정확히 5개. 각각 14자 이내"),
-  action_detail: z.string().describe("마지막 줄. 오늘 할 행동, 45자 이내"),
   ...common,
 });
 
@@ -51,7 +44,6 @@ export type Quote = z.infer<typeof QuoteSchema>;
 const StoredCardSchema = z.discriminatedUnion("kind", [
   QuoteRefSchema.extend({ kind: z.literal("quote") }).strict(),
   PunchSchema.extend({ kind: z.literal("punch") }).strict(),
-  ChecklistSchema.extend({ kind: z.literal("checklist") }).strict(),
 ]);
 type StoredCard = z.infer<typeof StoredCardSchema>;
 

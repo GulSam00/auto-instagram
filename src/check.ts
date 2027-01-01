@@ -12,7 +12,7 @@ const RULES: ReadonlyArray<{ reason: string; pattern: RegExp }> = [
 ];
 
 const LIMITS: Record<string, number> = {
-  hook: 36, reason: 48, reflection: 48, action: 20, action_detail: 60, question: 20, caption: 600,
+  hook: 36, reason: 48, reflection: 48, action: 20, action_detail: 60, caption: 600,
 };
 
 const normalize = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -30,11 +30,13 @@ export function similarity(a: string, b: string): number {
 }
 
 export function cardTexts(card: Card): Array<[field: string, text: string]> {
-  const shared: Array<[string, string]> = [["hook", card.hook], ["action_detail", card.action_detail], ["caption", card.caption]];
-  if (card.kind === "quote") return [...shared, ["reflection", card.reflection], ["action", card.action]];
-  return card.kind === "punch"
-    ? [...shared, ["reason", card.reason], ["action", card.action]]
-    : [...shared, ["question", card.question], ...card.items.map((item): [string, string] => ["items", item])];
+  return [
+    ["hook", card.hook],
+    card.kind === "quote" ? ["reflection", card.reflection] : ["reason", card.reason],
+    ["action", card.action],
+    ["action_detail", card.action_detail],
+    ["caption", card.caption],
+  ];
 }
 
 /** 문제가 없으면 빈 배열. 있으면 고쳐 써야 할 이유 목록입니다. */
@@ -43,11 +45,14 @@ export function checkCard(card: Card, history: ReadonlyArray<{ hook: string }>):
   for (const [field, text] of cardTexts(card)) {
     if (!text.trim()) problems.push(`${field}: 비어 있음`);
     // 명언은 마음대로 줄일 수 없으므로 첫 장을 더 길게 허용합니다.
-    const limit = field === "items" ? 18 : field === "hook" && card.kind === "quote" ? 50 : (LIMITS[field] ?? 60);
+    const limit = field === "hook" && card.kind === "quote" ? 50 : (LIMITS[field] ?? 60);
     if ([...text].length > limit) problems.push(`${field}: ${limit}자를 넘음`);
     for (const rule of RULES) if (rule.pattern.test(text)) problems.push(`${field}: ${rule.reason}`);
   }
-  if (card.kind === "checklist" && card.items.length !== 5) problems.push("items: 5개가 아님");
+  if (card.kind === "punch") {
+    if (!card.emphasis.trim() || !card.hook.includes(card.emphasis)) problems.push("emphasis: hook에 있는 글자 그대로여야 함");
+    if ([...card.emphasis].length > 10) problems.push("emphasis: 10자를 넘음");
+  }
   if (card.hashtags.length > 3) problems.push("hashtags: 3개를 넘음");
   if (card.hashtags.some((tag) => !/^[\p{L}\p{N}_]+$/u.test(tag))) problems.push("hashtags: 글자·숫자·밑줄만 사용");
   const twin = history.find((post) => similarity(post.hook, card.hook) >= 0.5);

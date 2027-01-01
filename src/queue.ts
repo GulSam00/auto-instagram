@@ -12,7 +12,7 @@ export function pendingCards(queue: QueueEntry[], posts: PostRecord[]): QueueEnt
 }
 
 /**
- * 형식은 매일, 소재는 형식이 한 바퀴 돈 뒤에 바꿔서 6번마다 모든 조합이 한 번씩 나옵니다.
+ * 형식은 매일, 소재는 형식이 한 바퀴 돈 뒤에 바꿔서 4번마다 모든 조합이 한 번씩 나옵니다.
  * 한 형식에 한 소재만 붙으면 어느 쪽 덕에 반응이 좋은지 구분할 수 없기 때문입니다.
  */
 export function planAt(index: number): { kind: Kind; topic: Topic } {

@@ -60,8 +60,8 @@ describe("게시 시각", () => {
     expect(nextPublishAt(NOW, 20).toISOString()).toBe("2027-01-05T11:00:00.000Z");
     expect(kstDate(nextPublishAt(new Date("2027-01-05T10:45:00Z"), 20))).toBe("2027-01-06");
   });
-  it("6번마다 모든 형식·소재 조합이 나온다", () => {
-    expect(new Set(Array.from({ length: 6 }, (_, i) => JSON.stringify(planAt(i)))).size).toBe(6);
+  it("4번마다 모든 형식·소재 조합이 나온다", () => {
+    expect(new Set(Array.from({ length: 4 }, (_, i) => JSON.stringify(planAt(i)))).size).toBe(4);
   });
 });
 
@@ -77,10 +77,10 @@ describe("자동 검사", () => {
     expect(similarity("바쁜 게 아니라 무서운 거다.", "바쁜 것이 아니라 무서운 거다")).toBeGreaterThanOrEqual(0.5);
     expect(checkCard(PUNCH, [record({ hook: "바쁜 게 아니라, 무서운 거다" })])[0]).toContain("비슷함");
   });
-  it("본문과 점검표 항목도 검사한다", () => {
+  it("본문과 강조할 부분도 검사한다", () => {
     expect(checkCard({ ...PUNCH, caption: "통계로 증명된 방법" }, [])).not.toEqual([]);
-    const list = SAMPLES[1] as Extract<Card, { kind: "checklist" }>;
-    expect(checkCard({ ...list, items: list.items.slice(1) }, [])).toContain("items: 5개가 아님");
+    expect(checkCard({ ...PUNCH, emphasis: "없는 말" }, [])[0]).toContain("emphasis");
+    expect(renderHtml(PUNCH, { year: 2027, week: 1, remaining: 52 })[0]).toContain("<mark>무서운 거다</mark>");
   });
 });
 
@@ -200,7 +200,7 @@ describe("Buffer 예약", () => {
     const bad: QueueEntry = { topic: "인간관계", card: { ...PUNCH, hook: "연구에 따르면 늦었다" } };
     const d = { ...deps(), queue: [bad, ...QUEUE] };
     d.render.mockRejectedValueOnce(new CardOverflowError());
-    expect(await publishNext([], d, NOW)).toMatchObject({ hook: SAMPLES[1]?.hook, kind: "checklist" });
+    expect(await publishNext([], d, NOW)).toMatchObject({ hook: SAMPLES[1]?.hook });
   });
   it("재고가 비거나 브라우저가 고장 나면 게시하지 않고 알린다", async () => {
     const calls = fakeBuffer();
