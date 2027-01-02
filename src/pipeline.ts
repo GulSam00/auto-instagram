@@ -34,9 +34,10 @@ async function pickCard(posts: PostRecord[], deps: Deps, dueAt: Date): Promise<Q
 }
 
 /** 본문, (명언이면 원문과 출처), 고정 해시태그 순서입니다. */
-export function postText(card: Card): string {
+export function postText(card: Card, year: number): string {
+  const tags = CONFIG.hashtags(year).map((tag) => `#${tag}`).join(" ");
   const credit = card.kind === "quote" ? `${card.quote.person}, ${card.quote.source}\n원문: ${card.quote.original}` : "";
-  return [card.caption, credit, `#${CONFIG.hashtag}`].filter(Boolean).join("\n\n");
+  return [card.caption, credit, tags].filter(Boolean).join("\n\n");
 }
 
 /** 성과 수집이 실패해도 게시는 계속합니다. Buffer의 갱신이 30일 뒤 멈추므로 그때까지만 조회합니다. */
@@ -80,7 +81,7 @@ export async function publishNext(posts: PostRecord[], deps: Deps, now: Date): P
     const id = await deps.buffer.uploadJpeg(channel, `${publishDate}-${index + 1}.jpg`, image);
     assets.push({ id, altText: altTexts[index] ?? cover });
   }
-  const id = await deps.buffer.createPost({ channel, text: postText(card), assets, dueAt, draft: deps.mode === "draft" });
+  const id = await deps.buffer.createPost({ channel, text: postText(card, yearProgress(dueAt).year), assets, dueAt, draft: deps.mode === "draft" });
 
   return {
     publish_date: publishDate,
