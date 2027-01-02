@@ -3,7 +3,7 @@ import { BufferClient } from "../src/buffer.js";
 import { kstDate, nextPublishAt, yearProgress } from "../src/calendar.js";
 import { checkCard, similarity } from "../src/check.js";
 import { postText, publishNext, refreshMetrics } from "../src/pipeline.js";
-import { bestHooks, checkQueue, missingSlots, pendingCards, planAt } from "../src/queue.js";
+import { bestHooks, checkQueue, missingSlots, pendingCards, pickVoices, planAt, voiceOf } from "../src/queue.js";
 import { attachQuotes, unusedQuotes } from "../src/quotes.js";
 import { CardOverflowError } from "../src/render.js";
 import { SAMPLES } from "../src/samples.js";
@@ -114,11 +114,11 @@ describe("장 구성", () => {
 
 describe("명언 카드", () => {
   const [entry] = attachQuotes([STORED], [QUOTE]);
-  it("첫 장에 목록의 문장과 인물·출처를 넣고, 본문에 원문을 밝힌다", () => {
+  it("첫 장에 목록의 문장과 인물·출처를 넣고, 본문에는 되풀이하지 않는다", () => {
     expect(entry?.card.hook).toBe(QUOTE.text);
     const [cover] = renderHtml(entry!.card, { year: 2027, week: 1, remaining: 52 });
     for (const text of [QUOTE.text, QUOTE.person, QUOTE.source]) expect(cover?.replaceAll("\u00a0", " ")).toContain(text);
-    expect(postText(entry!.card, 2027)).toContain(`원문: ${QUOTE.original}`);
+    expect(postText(entry!.card, 2027)).toBe(`${STORED.card.caption}\n\n#52주 #2027년 #자기계발`);
     expect(checkQueue([entry!], [])).toEqual([]);
   });
   it("목록에 없는 명언, 겹치는 id, 소재가 다른 명언은 막는다", () => {
@@ -152,12 +152,30 @@ describe("카드 재고", () => {
     const twin = { topic: "인간관계" as const, card: { ...PUNCH, hook: "바쁜 게 아니라, 무서운 거다" } };
     expect(checkQueue([...QUEUE, twin], [])[0]).toContain("비슷함");
   });
-  it("본문의 틀이 반복되면 막는다", () => {
-    const withCaptions = (...captions: string[]) => checkQueue(captions.map((caption, i) => ({ topic: "자기계발", card: { ...SAMPLES[i]!, caption } })), []);
-    expect(withCaptions("하나만 적어 보세요.", "어제는 어땠나요?")).toEqual([]);
-    expect(withCaptions("하나만 적어 보세요.", "한번 물어보세요.")[0]).toContain("보세요");
-    expect(withCaptions("했나요? 정말요?")[0]).toContain("질문은 하나만");
-    expect(withCaptions("오늘의 글 #자기계발")[0]).toContain("해시태그");
+  // 본문만 보도록 첫 장과 구성은 서로 다르게 둡니다.
+  const HOOKS = ["바쁜 척한다.", "연락이 끊겼다.", "숨만 쉬었다."];
+  const withCaptions = (...captions: string[]) =>
+    checkQueue(captions.map((caption, i) => {
+      const hook = HOOKS[i]!;
+      const slides: Slide[] = Array.from({ length: i + 1 }, () => ({ type: "text", tone: "dark", text: "한마디" }));
+      return { topic: "자기계발", card: { ...PUNCH, hook, emphasis: hook, slides, caption } };
+    }), []);
+  it("본문은 한 문장이고, 경험담이나 훈계가 아니어야 한다", () => {
+    expect(withCaptions("작은 일이 제일 쉬워요.")).toEqual([]);
+    for (const [caption, reason] of [
+      ["했나요? 정말요?", "한 문장"], ["좋아요 #자기계발", "해시태그"], ["가".repeat(61), "60자"],
+      ["창을 닫은 적이 있어요.", "경험담"], ["지금 시작해야 해요.", "훈계"],
+    ] as const) expect(withCaptions(caption)[0]).toContain(reason);
+  });
+  it("권유와 같은 말투가 이어지면 막는다", () => {
+    expect(withCaptions("하나만 적어 보세요.", "좋은 시간을 주세요.")[0]).toContain("권유");
+    expect(withCaptions("쉬워요.", "괜찮아요.", "어땠나요?")).toEqual([]);
+    expect(withCaptions("쉬워요.", "괜찮아요.", "충분해요.")[0]).toContain("이어짐");
+  });
+  it("말투는 무작위로 정하되 세 번 이어지지 않는다", () => {
+    expect(pickVoices(4, [], () => 0)).toEqual(["한마디", "한마디", "질문", "한마디"]);
+    expect(pickVoices(2, ["질문", "질문"], () => 0.99)).toEqual(["한마디", "질문"]);
+    expect(voiceOf("어땠나요?")).toBe("질문");
   });
   it("성과 표본이 6개보다 적으면 참고하지 않는다", () => {
     const many = Array.from({ length: 6 }, (_, i) => record({ hook: `문장 ${i}`, metrics: { views: 100, saves: i, shares: 0 } }));

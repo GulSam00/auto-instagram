@@ -40,19 +40,49 @@ export function bestHooks(history: PostRecord[]): string[] {
   return scored.sort((a, b) => b.score - a.score).slice(0, 3).map((entry) => entry.hook);
 }
 
-/** 권유로 끝나는 본문이 이어지지 않게, 앞의 이만큼과 비교합니다. */
+/** 본문의 두 말투. 한마디는 생각을 건네고, 질문은 답을 읽는 사람에게 맡깁니다. */
+export const VOICES = ["한마디", "질문"] as const;
+export type Voice = (typeof VOICES)[number];
+/** 같은 말투가 이보다 길게 이어지지 않게 합니다. */
+const VOICE_RUN = 2;
+/** 권유가 이어지지 않게, 앞의 이만큼과 비교합니다. */
 const ADVICE_GAP = 4;
+const CAPTION_LIMIT = 60;
+
+export const voiceOf = (caption: string): Voice => (caption.trim().endsWith("?") ? "질문" : "한마디");
+
+/** 앞의 말투가 이미 VOICE_RUN번 이어졌으면 그 말투를, 아니면 null을 돌려줍니다. */
+function exhaustedVoice(previous: Voice[]): Voice | null {
+  const recent = previous.slice(-VOICE_RUN);
+  const [first] = recent;
+  return first && recent.length === VOICE_RUN && recent.every((voice) => voice === first) ? first : null;
+}
+
+/** 글을 쓰는 쪽이 고르면 한쪽으로 쏠리므로 말투는 코드가 무작위로 정합니다. */
+export function pickVoices(count: number, previous: Voice[], random: () => number = Math.random): Voice[] {
+  const voices = [...previous];
+  for (let i = 0; i < count; i++) {
+    const exhausted = exhaustedVoice(voices);
+    const options = VOICES.filter((voice) => voice !== exhausted);
+    voices.push(options[Math.floor(random() * options.length)] ?? "한마디");
+  }
+  return voices.slice(previous.length);
+}
 
 /**
- * 본문의 틀이 반복되는지 봅니다. 글맛의 문제일 뿐이라 매일 게시를 막는 checkCard가 아니라 재고 검사에만 둡니다.
+ * 본문의 모양과 반복을 봅니다. 글맛의 문제일 뿐이라 매일 게시를 막는 checkCard가 아니라 재고 검사에만 둡니다.
  * previous는 먼저 나갈 카드들의 본문입니다.
  */
 function captionProblems(caption: string, previous: string[]): string[] {
-  const advises = (text: string) => text.includes("보세요");
+  const advises = (text: string) => /[보주]세요/.test(text);
   const problems: string[] = [];
   if (caption.includes("#")) problems.push("caption: 해시태그는 코드가 붙이므로 쓰지 않음");
-  if ((caption.match(/\?/g) ?? []).length > 1) problems.push("caption: 질문은 하나만");
-  if (advises(caption) && previous.slice(-ADVICE_GAP).some(advises)) problems.push(`caption: 앞 ${ADVICE_GAP}개 안에 "보세요"가 이미 있음`);
+  if (/[.?!]\s+\S|\n/.test(caption.trim())) problems.push("caption: 한 문장만");
+  if ([...caption].length > CAPTION_LIMIT) problems.push(`caption: ${CAPTION_LIMIT}자를 넘음`);
+  if (/적이 있어요/.test(caption)) problems.push("caption: 화자의 경험담처럼 읽힘");
+  if (/야 (해요|합니다|돼요|됩니다)/.test(caption)) problems.push("caption: 훈계처럼 들림");
+  if (advises(caption) && previous.slice(-ADVICE_GAP).some(advises)) problems.push(`caption: 앞 ${ADVICE_GAP}개 안에 권유("보세요", "주세요")가 이미 있음`);
+  if (exhaustedVoice(previous.map(voiceOf)) === voiceOf(caption)) problems.push(`caption: ${voiceOf(caption)}이 ${VOICE_RUN}번 넘게 이어짐`);
   return problems;
 }
 

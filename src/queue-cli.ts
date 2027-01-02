@@ -1,4 +1,4 @@
-import { bestHooks, checkQueue, livePosts, missingSlots, pendingCards } from "./queue.js";
+import { bestHooks, checkQueue, livePosts, missingSlots, pendingCards, pickVoices, voiceOf } from "./queue.js";
 import { unusedQuotes } from "./quotes.js";
 import { POSTS, QUEUE, QUOTES, readPosts, readQueue, readQuotes } from "./store.js";
 
@@ -8,9 +8,11 @@ const command = process.argv[2];
 
 if (command === "plan") {
   const live = livePosts(posts);
+  const slots = missingSlots(queue, posts);
+  const voices = pickVoices(slots.length, queue.map(({ card }) => voiceOf(card.caption)));
   console.log(JSON.stringify({
     pending: pendingCards(queue, posts).length,
-    write: missingSlots(queue, posts),
+    write: slots.map((slot, index) => ({ ...slot, caption: voices[index] })),
     quotes: unusedQuotes(quotes, queue, live).map(({ id, topic, person, text }) => ({ id, topic, person, text })),
     avoid: [...new Set([...live, ...queue.map(({ card }) => card)].map(({ hook }) => hook))],
     best: bestHooks(live),

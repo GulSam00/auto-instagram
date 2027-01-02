@@ -33,11 +33,10 @@ async function pickCard(posts: PostRecord[], deps: Deps, dueAt: Date): Promise<Q
   throw new Error("쓸 수 있는 카드가 없어 게시하지 않음. data/queue.json을 채우세요.");
 }
 
-/** 본문, (명언이면 원문과 출처), 고정 해시태그 순서입니다. */
+/** 본문과 고정 해시태그. 명언의 인물과 출처는 카드 첫 장에 있으므로 되풀이하지 않습니다. */
 export function postText(card: Card, year: number): string {
   const tags = CONFIG.hashtags(year).map((tag) => `#${tag}`).join(" ");
-  const credit = card.kind === "quote" ? `${card.quote.person}, ${card.quote.source}\n원문: ${card.quote.original}` : "";
-  return [card.caption, credit, tags].filter(Boolean).join("\n\n");
+  return `${card.caption}\n\n${tags}`;
 }
 
 /** 성과 수집이 실패해도 게시는 계속합니다. Buffer의 갱신이 30일 뒤 멈추므로 그때까지만 조회합니다. */
