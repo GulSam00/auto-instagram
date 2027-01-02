@@ -118,7 +118,7 @@ describe("명언 카드", () => {
     expect(entry?.card.hook).toBe(QUOTE.text);
     const [cover] = renderHtml(entry!.card, { year: 2027, week: 1, remaining: 52 });
     for (const text of [QUOTE.text, QUOTE.person, QUOTE.source]) expect(cover?.replaceAll("\u00a0", " ")).toContain(text);
-    expect(postText(entry!.card)).toContain(`원문: ${QUOTE.original}`);
+    expect(postText(entry!.card, 2027)).toContain(`원문: ${QUOTE.original}`);
     expect(checkQueue([entry!], [])).toEqual([]);
   });
   it("목록에 없는 명언, 겹치는 id, 소재가 다른 명언은 막는다", () => {
@@ -131,8 +131,9 @@ describe("명언 카드", () => {
     expect(unusedQuotes([QUOTE], [entry!], [])).toEqual([]);
     expect(unusedQuotes([QUOTE], [], [record({ hook: QUOTE.text })])).toEqual([]);
   });
-  it("해시태그는 모든 카드에 #52주 하나만 붙는다", () => {
-    for (const card of [PUNCH, entry!.card]) expect(postText(card).match(/#\S+/g)).toEqual(["#52주"]);
+  it("모든 카드에 같은 해시태그 세 개가 붙고 연도는 게시일을 따른다", () => {
+    for (const card of [PUNCH, entry!.card]) expect(postText(card, 2027).split("\n").at(-1)).toBe("#52주 #2027년 #자기계발");
+    expect(postText(PUNCH, 2028)).toContain("#2028년");
   });
 });
 
@@ -195,6 +196,7 @@ describe("Buffer 예약", () => {
     expect(uploads[0]?.headers.get("upload-length")).toBe("3");
     expect(JSON.parse(created(calls)[0]!.body).variables.input).toMatchObject({
       channelId: "ig", mode: "customScheduled", schedulingType: "automatic", dueAt: "2027-01-05T11:00:00.000Z", saveToDraft: false,
+      text: expect.stringContaining("#52주 #2027년 #자기계발"),
       metadata: { instagram: { type: "post", shouldShareToFeed: true } },
     });
   });
