@@ -40,17 +40,36 @@ export function bestHooks(history: PostRecord[]): string[] {
   return scored.sort((a, b) => b.score - a.score).slice(0, 3).map((entry) => entry.hook);
 }
 
+/** 권유로 끝나는 본문이 이어지지 않게, 앞의 이만큼과 비교합니다. */
+const ADVICE_GAP = 4;
+
+/**
+ * 본문의 틀이 반복되는지 봅니다. 글맛의 문제일 뿐이라 매일 게시를 막는 checkCard가 아니라 재고 검사에만 둡니다.
+ * previous는 먼저 나갈 카드들의 본문입니다.
+ */
+function captionProblems(caption: string, previous: string[]): string[] {
+  const advises = (text: string) => text.includes("보세요");
+  const problems: string[] = [];
+  if (caption.includes("#")) problems.push("caption: 해시태그는 코드가 붙이므로 쓰지 않음");
+  if ((caption.match(/\?/g) ?? []).length > 1) problems.push("caption: 질문은 하나만");
+  if (advises(caption) && previous.slice(-ADVICE_GAP).some(advises)) problems.push(`caption: 앞 ${ADVICE_GAP}개 안에 "보세요"가 이미 있음`);
+  return problems;
+}
+
 /** 게시 기록뿐 아니라 재고 안에서 먼저 나갈 카드와도 비교합니다. 문제가 없으면 빈 배열입니다. */
 export function checkQueue(queue: QueueEntry[], posts: PostRecord[]): string[] {
   const earlier = livePosts(posts).map(({ hook }) => ({ hook }));
   const problems: string[] = [];
   const layouts: string[] = [];
+  const captions: string[] = [];
   for (const { topic, card } of pendingCards(queue, posts)) {
     if (card.kind === "quote" && card.quote.topic !== topic) problems.push(`"${card.hook}" 명언의 소재는 ${card.quote.topic}인데 카드는 ${topic}`);
     problems.push(...checkCard(card, earlier).map((problem) => `"${card.hook}" ${problem}`));
     // 구성까지 반복되면 찍어 낸 글처럼 보이므로, 가까운 두 카드와는 다르게 짭니다.
     if (layouts.slice(-2).includes(layoutOf(card))) problems.push(`"${card.hook}" 바로 앞 두 카드와 장 구성이 같음: ${layoutOf(card)}`);
     layouts.push(layoutOf(card));
+    problems.push(...captionProblems(card.caption, captions).map((problem) => `"${card.hook}" ${problem}`));
+    captions.push(card.caption);
     earlier.push({ hook: card.hook });
   }
   return problems;

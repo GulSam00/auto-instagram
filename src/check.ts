@@ -58,8 +58,6 @@ export function checkCard(card: Card, history: ReadonlyArray<{ hook: string }>):
     if (!card.emphasis.trim() || !card.hook.includes(card.emphasis)) problems.push("emphasis: hook에 있는 글자 그대로여야 함");
     if ([...card.emphasis].length > 10) problems.push("emphasis: 10자를 넘음");
   }
-  if (card.hashtags.length > 3) problems.push("hashtags: 3개를 넘음");
-  if (card.hashtags.some((tag) => !/^[\p{L}\p{N}_]+$/u.test(tag))) problems.push("hashtags: 글자·숫자·밑줄만 사용");
   const twin = history.find((post) => similarity(post.hook, card.hook) >= 0.5);
   if (twin) problems.push(`hook: 이미 올린 "${twin.hook}"와 비슷함`);
   return problems;

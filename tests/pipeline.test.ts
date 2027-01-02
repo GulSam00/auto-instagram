@@ -24,7 +24,7 @@ const STORED: StoredEntry = {
       { type: "list", tone: "dark", title: "쓰다가 지운 메시지", items: ["잘 지내?", "그냥"], struck: true },
       { type: "compare", tone: "yellow", sides: [{ label: "보낸 말", text: "없음" }, { label: "지운 말", text: "세 개" }] },
     ],
-    caption: "오늘은 보내는 쪽이 되어 보세요.", hashtags: ["친구", "52주"],
+    caption: "오늘은 보내는 쪽이 되어 보세요.",
   },
 };
 const NOW = new Date("2027-01-04T23:47:00Z"); // 한국 시간 1월 5일 08:47
@@ -131,9 +131,8 @@ describe("명언 카드", () => {
     expect(unusedQuotes([QUOTE], [entry!], [])).toEqual([]);
     expect(unusedQuotes([QUOTE], [], [record({ hook: QUOTE.text })])).toEqual([]);
   });
-  it("#52주는 모든 카드에서 첫 번째로 한 번만 나온다", () => {
-    expect(postText(PUNCH).split("\n").at(-1)).toBe("#52주 #자기계발 #미루기");
-    expect(postText(entry!.card).split("\n").at(-1)).toBe("#52주 #친구");
+  it("해시태그는 모든 카드에 #52주 하나만 붙는다", () => {
+    for (const card of [PUNCH, entry!.card]) expect(postText(card).match(/#\S+/g)).toEqual(["#52주"]);
   });
 });
 
@@ -151,6 +150,13 @@ describe("카드 재고", () => {
     expect(checkQueue(QUEUE, [])).toEqual([]);
     const twin = { topic: "인간관계" as const, card: { ...PUNCH, hook: "바쁜 게 아니라, 무서운 거다" } };
     expect(checkQueue([...QUEUE, twin], [])[0]).toContain("비슷함");
+  });
+  it("본문의 틀이 반복되면 막는다", () => {
+    const withCaptions = (...captions: string[]) => checkQueue(captions.map((caption, i) => ({ topic: "자기계발", card: { ...SAMPLES[i]!, caption } })), []);
+    expect(withCaptions("하나만 적어 보세요.", "어제는 어땠나요?")).toEqual([]);
+    expect(withCaptions("하나만 적어 보세요.", "한번 물어보세요.")[0]).toContain("보세요");
+    expect(withCaptions("했나요? 정말요?")[0]).toContain("질문은 하나만");
+    expect(withCaptions("오늘의 글 #자기계발")[0]).toContain("해시태그");
   });
   it("성과 표본이 6개보다 적으면 참고하지 않는다", () => {
     const many = Array.from({ length: 6 }, (_, i) => record({ hook: `문장 ${i}`, metrics: { views: 100, saves: i, shares: 0 } }));
