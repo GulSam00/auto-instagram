@@ -12,6 +12,7 @@
     "channels": "tsx src/channels.ts",
     "queue:plan": "tsx src/queue-cli.ts plan",
     "queue:check": "tsx src/queue-cli.ts check",
+    "queue:lines": "tsx src/queue-cli.ts lines",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

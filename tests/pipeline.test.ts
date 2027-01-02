@@ -164,13 +164,13 @@ describe("카드 재고", () => {
     expect(withCaptions("작은 일이 제일 쉬워요.")).toEqual([]);
     for (const [caption, reason] of [
       ["했나요? 정말요?", "한 문장"], ["좋아요 #자기계발", "해시태그"], ["가".repeat(61), "60자"],
-      ["창을 닫은 적이 있어요.", "경험담"], ["지금 시작해야 해요.", "훈계"],
+      ["창을 닫은 적이 있어요.", "경험담"], ["지금 시작해야 해요.", "훈계"], ["지금도 늦지 않아요.", "상투어"],
     ] as const) expect(withCaptions(caption)[0]).toContain(reason);
   });
   it("권유와 같은 말투가 이어지면 막는다", () => {
     expect(withCaptions("하나만 적어 보세요.", "좋은 시간을 주세요.")[0]).toContain("권유");
-    expect(withCaptions("쉬워요.", "괜찮아요.", "어땠나요?")).toEqual([]);
-    expect(withCaptions("쉬워요.", "괜찮아요.", "충분해요.")[0]).toContain("이어짐");
+    expect(withCaptions("쉬워요.", "편해요.", "어땠나요?")).toEqual([]);
+    expect(withCaptions("쉬워요.", "편해요.", "충분해요.")[0]).toContain("이어짐");
   });
   it("말투는 무작위로 정하되 세 번 이어지지 않는다", () => {
     expect(pickVoices(4, [], () => 0)).toEqual(["한마디", "한마디", "질문", "한마디"]);

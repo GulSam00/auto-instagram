@@ -41,6 +41,7 @@
 ```bash
 pnpm queue:plan    # 더 써야 할 형식과 소재, 피할 문장
 pnpm queue:check   # 재고 전체 검사
+pnpm queue:lines   # 검토할 문장만 모아 보기
 ```
 
 명언은 원문을 확인한 `data/quotes.json`에서만 가져옵니다. 목록에 없는 명언을 가리키면 검사가 실패합니다. 명언을 더하는 기준은 작성 기준에 있습니다.
