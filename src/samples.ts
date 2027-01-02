@@ -9,7 +9,7 @@ export const SAMPLES: Card[] = [
       { type: "text", tone: "dark", text: "해 봤는데 안 되면, 핑계가 사라진다." },
       { type: "todo", tone: "yellow", action: "오늘은 딱 10분", detail: "못해도 되는 크기로 시작하세요." },
     ],
-    caption: "미룬 일은 안 보이는 데 두는데, 어디에 뒀는지는 늘 알고 있어요.",
+    caption: "못해도 되는 10분이면 시작하기에 충분해요.",
   },
   {
     kind: "punch",

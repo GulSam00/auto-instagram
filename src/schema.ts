@@ -33,7 +33,7 @@ export type Slide = z.infer<typeof SlideSchema>;
 
 const common = {
   slides: z.array(SlideSchema).min(2).max(3),
-  caption: z.string().describe("인스타그램 본문. 1~3문장. 해시태그는 넣지 않음"),
+  caption: z.string().describe("인스타그램 본문. 읽는 사람에게 건네는 한 문장. 50자 안팎. 해시태그는 넣지 않음"),
 };
 
 const PunchSchema = z.object({
