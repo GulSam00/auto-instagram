@@ -48,6 +48,8 @@ const VOICE_RUN = 2;
 /** 권유가 이어지지 않게, 앞의 이만큼과 비교합니다. */
 const ADVICE_GAP = 4;
 const CAPTION_LIMIT = 60;
+/** 어느 글에 붙여도 말이 되는 위로와 꾸밈말. 뜻 없이 그럴듯해 보여서 AI가 쓴 티가 납니다. */
+const CLICHE = /늦지 않|괜찮아요|진짜예요|비로소|온전히|오롯이|여정/;
 
 export const voiceOf = (caption: string): Voice => (caption.trim().endsWith("?") ? "질문" : "한마디");
 
@@ -81,6 +83,8 @@ function captionProblems(caption: string, previous: string[]): string[] {
   if ([...caption].length > CAPTION_LIMIT) problems.push(`caption: ${CAPTION_LIMIT}자를 넘음`);
   if (/적이 있어요/.test(caption)) problems.push("caption: 화자의 경험담처럼 읽힘");
   if (/야 (해요|합니다|돼요|됩니다)/.test(caption)) problems.push("caption: 훈계처럼 들림");
+  const cliche = CLICHE.exec(caption);
+  if (cliche) problems.push(`caption: 상투어 "${cliche[0]}"`);
   if (advises(caption) && previous.slice(-ADVICE_GAP).some(advises)) problems.push(`caption: 앞 ${ADVICE_GAP}개 안에 권유("보세요", "주세요")가 이미 있음`);
   if (exhaustedVoice(previous.map(voiceOf)) === voiceOf(caption)) problems.push(`caption: ${voiceOf(caption)}이 ${VOICE_RUN}번 넘게 이어짐`);
   return problems;
